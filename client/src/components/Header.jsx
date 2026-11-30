@@ -312,13 +312,14 @@ export default function Header({ onOpenAuth, onOpenCounselling, variant = 'inner
           <div className="flex items-center justify-between h-[72px] gap-4">
             <Logo />
             <nav className="hidden lg:flex items-center">
-              {NAV.filter((n) => !n.innerOnly).map((item) =>
-                item.children && ['Resources', 'Universities'].includes(item.label) ? (
+              {NAV.map((item) =>
+                item.children ? (
                   <Dropdown key={item.label} item={item} />
                 ) : (
                   <NavLink
                     key={item.label}
                     to={item.to}
+                    end={item.exact}
                     className="px-3 py-2 text-[13px] font-semibold text-slate-700 hover:text-[#0b4bd6] transition-colors whitespace-nowrap"
                   >
                     {item.label}

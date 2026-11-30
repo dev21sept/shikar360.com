@@ -17,7 +17,7 @@ export const smsConfigured = () => ['twilio', 'msg91', 'webhook'].includes((proc
 // Resolves { ok: true } or { ok: false, error }. Never logs the OTP itself.
 export async function sendOtpSms(phone, otp) {
   const provider = (process.env.SMS_PROVIDER || '').toLowerCase();
-  const message = `${otp} is your Edusetu verification code. It is valid for 5 minutes. Do not share it with anyone.`;
+  const message = `${otp} is your Shikhar360 verification code. It is valid for 5 minutes. Do not share it with anyone.`;
   const e164 = `+91${phone}`;
 
   try {

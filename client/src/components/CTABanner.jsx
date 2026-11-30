@@ -35,7 +35,7 @@ export default function CTABanner({ onOpenCounselling }) {
               </span>
             </a>
             <a
-              href={whatsappLink('Hi Edusetu, I want to know more about college admissions.')}
+              href={whatsappLink('Hi Shikhar360, I want to know more about college admissions.')}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 px-5 py-3 bg-[#25D366] hover:bg-[#20ba5a] text-white font-bold rounded-md text-[13px] transition-colors"

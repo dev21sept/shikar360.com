@@ -50,7 +50,7 @@ export default function LeadModal({ isOpen, onClose }) {
             </div>
             <h3 className="text-2xl font-black text-slate-900">Enquiry Submitted!</h3>
             <p className="text-sm text-slate-600 max-w-sm mx-auto leading-relaxed">
-              Thank you, <strong className="text-slate-900">{formData.name}</strong>! A <span className="font-bold text-[#1a56db]">Edusetu</span> senior education counsellor has been assigned and will call you on <strong className="text-[#1a56db]">+91 {formData.phone}</strong> shortly.
+              Thank you, <strong className="text-slate-900">{formData.name}</strong>! A <span className="font-bold text-[#1a56db]">Shikhar360</span> senior education counsellor has been assigned and will call you on <strong className="text-[#1a56db]">+91 {formData.phone}</strong> shortly.
             </p>
             <div className="pt-4">
               <button
@@ -70,7 +70,7 @@ export default function LeadModal({ isOpen, onClose }) {
                 Get Expert Admission Counselling
               </h3>
               <p className="text-xs text-slate-500 mt-1">
-                Fill this short form to speak directly with a Edusetu admissions expert for your preferred course.
+                Fill this short form to speak directly with a Shikhar360 admissions expert for your preferred course.
               </p>
             </div>
 

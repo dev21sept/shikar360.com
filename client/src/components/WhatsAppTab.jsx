@@ -6,7 +6,7 @@ import { BRAND, whatsappLink } from '../config/brand';
 const WhatsAppTab = () => (
   <div className="fixed right-0 top-[38%] -translate-y-1/2 z-40 shadow-2xl">
     <a
-      href={whatsappLink('Hello Edusetu, I want to know more about admissions and colleges')}
+      href={whatsappLink('Hello Shikhar360, I want to know more about admissions and colleges')}
       target="_blank"
       rel="noopener noreferrer"
       className="flex items-center gap-2 bg-[#25D366] hover:bg-[#20ba59] text-white px-2.5 py-4 rounded-l-lg transition-all group select-none"

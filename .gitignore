@@ -25,6 +25,7 @@ server/uploads/
 
 # Local database exports/dumps (may contain real student PII)
 database-export/
+server/scripts/*.sql
 
 # Temporary / Journal Files
 *.sqlite-journal

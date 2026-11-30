@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { getMe, passwordLogin, verifyOtpAndLogin, storeTokens, clearTokens } from '../services/api';
 
 const AuthContext = createContext();
-const COMPARE_UNLOCK_KEY = 'edusetu_compare_unlock';
+const COMPARE_UNLOCK_KEY = 'shikhar360_compare_unlock';
 const COMPARE_UNLOCK_DAYS = 90;
 
 export const AuthProvider = ({ children }) => {
@@ -34,7 +34,7 @@ export const AuthProvider = ({ children }) => {
   // Student quiz answers used for Best Match scores (kept on this device).
   const [preferences, setPreferencesState] = useState(() => {
     try {
-      const saved = localStorage.getItem('edusetu_prefs');
+      const saved = localStorage.getItem('shikhar360_prefs');
       return saved ? JSON.parse(saved) : null;
     } catch {
       return null;
@@ -44,8 +44,8 @@ export const AuthProvider = ({ children }) => {
   const setPreferences = (prefs) => {
     const next = prefs ? { ...prefs, completedAt: prefs.completedAt || new Date().toISOString() } : null;
     setPreferencesState(next);
-    if (next) localStorage.setItem('edusetu_prefs', JSON.stringify(next));
-    else localStorage.removeItem('edusetu_prefs');
+    if (next) localStorage.setItem('shikhar360_prefs', JSON.stringify(next));
+    else localStorage.removeItem('shikhar360_prefs');
   };
 
   const [counsellingModalOpen, setCounsellingModalOpen] = useState(false);

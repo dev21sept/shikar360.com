@@ -15,7 +15,7 @@ const PORT = process.env.PORT || 5000;
 
 // The frontend can live on a different domain from this API. Allowed frontend origins come from
 // CLIENT_URL (comma-separated). A leading "*." in the host allows any subdomain, e.g.
-//   CLIENT_URL=https://edusetu.com,https://www.edusetu.com,https://*.edusetu.com
+//   CLIENT_URL=https://shikhar360.com,https://www.shikhar360.com,https://*.shikhar360.com
 const isProd = process.env.NODE_ENV === 'production';
 const originRules = (process.env.CLIENT_URL || (isProd ? '' : 'http://localhost:5173,http://127.0.0.1:5173'))
   .split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean);
@@ -61,7 +61,7 @@ app.use(morgan('dev'));
 
 // Health check
 app.get('/health', (req, res) => {
-  res.json({ status: 'ok', time: new Date().toISOString(), platform: 'Edusetu Backend' });
+  res.json({ status: 'ok', time: new Date().toISOString(), platform: 'Shikhar360 Backend' });
 });
 
 // API routes

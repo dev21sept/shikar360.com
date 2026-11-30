@@ -234,7 +234,7 @@ export default function AuthModal({ isOpen, onClose, stayOnPage = false }) {
         )}
 
         <div className="mt-6 text-center text-[11px] text-slate-400">
-          By signing in you agree to Edusetu's <a href="#terms" className="underline">Terms of Service</a> &amp; <a href="#privacy" className="underline">Privacy Policy</a>.
+          By signing in you agree to Shikhar360's <a href="#terms" className="underline">Terms of Service</a> &amp; <a href="#privacy" className="underline">Privacy Policy</a>.
         </div>
       </div>
     </div>

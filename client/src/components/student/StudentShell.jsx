@@ -97,7 +97,7 @@ export default function StudentShell({ children, applicationNumber, active }) {
                 </NavLink>
               ))}
               <div className="my-2 border-t border-slate-100" />
-              <a href={whatsappLink('Hi Edusetu, I need help with my application.')} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-semibold text-slate-700 hover:bg-slate-50"><LifeBuoy className="w-[18px] h-[18px]" /> Help &amp; Support</a>
+              <a href={whatsappLink('Hi Shikhar360, I need help with my application.')} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-semibold text-slate-700 hover:bg-slate-50"><LifeBuoy className="w-[18px] h-[18px]" /> Help &amp; Support</a>
               {user && <button type="button" onClick={() => { logout(); navigate('/'); }} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"><LogOut className="w-[18px] h-[18px]" /> Logout</button>}
             </nav>
 
@@ -106,7 +106,7 @@ export default function StudentShell({ children, applicationNumber, active }) {
               <p className="text-[11.5px] text-slate-500 mt-0.5 mb-2">Talk to our admission experts</p>
               <a href={BRAND.phoneHref} className="flex items-center gap-2 text-[14px] font-extrabold text-[#0b1f4f]"><Phone className="w-4 h-4 text-[#0b4bd6]" />{BRAND.phone}</a>
               <p className="text-[10.5px] text-slate-500 ml-6">Mon - Sat (10 AM - 6 PM)</p>
-              <a href={whatsappLink('Hi Edusetu, I need help with my application.')} target="_blank" rel="noreferrer" className="mt-3 flex items-center justify-center gap-2 py-2 rounded-md border border-[#17a34a] text-[#17a34a] text-[12px] font-bold hover:bg-emerald-50"><MessageCircle className="w-4 h-4" /> Chat on WhatsApp</a>
+              <a href={whatsappLink('Hi Shikhar360, I need help with my application.')} target="_blank" rel="noreferrer" className="mt-3 flex items-center justify-center gap-2 py-2 rounded-md border border-[#17a34a] text-[#17a34a] text-[12px] font-bold hover:bg-emerald-50"><MessageCircle className="w-4 h-4" /> Chat on WhatsApp</a>
               <button type="button" onClick={() => setCounsellingModalOpen(true)} className="mt-2 w-full py-2 rounded-md border border-slate-300 text-[12px] font-bold text-slate-700 hover:border-[#0b4bd6] cursor-pointer">Talk to Counsellor</button>
             </div>
           </aside>

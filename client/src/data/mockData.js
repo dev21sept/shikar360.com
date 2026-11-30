@@ -199,7 +199,7 @@ export const TESTIMONIALS = [
     avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150&auto=format&fit=crop&q=80',
     university: 'Amity University, Noida',
     rating: 5,
-    quote: 'Edusetu helped me compare the best universities and choose the right course. The information is detailed and updated.'
+    quote: 'Shikhar360 helped me compare the best universities and choose the right course. The information is detailed and updated.'
   },
   {
     id: 1,
@@ -207,7 +207,7 @@ export const TESTIMONIALS = [
     avatar: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80',
     university: 'IIT Bombay, B.Tech CSE',
     rating: 5,
-    quote: 'Edusetu made comparing B.Tech curriculums and placements so straightforward! Their counsellors guided me through the counseling portal step-by-step.'
+    quote: 'Shikhar360 made comparing B.Tech curriculums and placements so straightforward! Their counsellors guided me through the counseling portal step-by-step.'
   },
   {
     id: 2,
@@ -215,7 +215,7 @@ export const TESTIMONIALS = [
     avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
     university: 'SIBM Pune, MBA Marketing',
     rating: 5,
-    quote: 'I was confused between three top business schools. The verified ROI comparison on Edusetu gave me accurate fee structures and genuine student feedback.'
+    quote: 'I was confused between three top business schools. The verified ROI comparison on Shikhar360 gave me accurate fee structures and genuine student feedback.'
   },
   {
     id: 3,
@@ -223,7 +223,7 @@ export const TESTIMONIALS = [
     avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
     university: 'Bashkir State Medical University (Russia)',
     rating: 5,
-    quote: 'Finding NMC-recognized MBBS universities abroad was scary until I contacted Edusetu. Zero hidden charges and transparent admission guidance!'
+    quote: 'Finding NMC-recognized MBBS universities abroad was scary until I contacted Shikhar360. Zero hidden charges and transparent admission guidance!'
   },
   {
     id: 4,
@@ -231,7 +231,7 @@ export const TESTIMONIALS = [
     avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
     university: 'Manipal University, Online MBA',
     rating: 5,
-    quote: 'Being a working professional, I needed a UGC-DEB certified executive program. The instant comparison and counsellor callback on Edusetu helped me enroll within 48 hours.'
+    quote: 'Being a working professional, I needed a UGC-DEB certified executive program. The instant comparison and counsellor callback on Shikhar360 helped me enroll within 48 hours.'
   }
 ];
 

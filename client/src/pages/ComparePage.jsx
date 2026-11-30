@@ -104,7 +104,7 @@ export default function ComparePage() {
   useEffect(() => {
     getColleges({ limit: 100, sortBy: 'rating' }).then((res) => setPool(res?.colleges || []));
     try {
-      const saved = JSON.parse(localStorage.getItem('edusetu_compare_filters') || 'null');
+      const saved = JSON.parse(localStorage.getItem('shikhar360_compare_filters') || 'null');
       if (saved) { setFilters({ ...EMPTY_FILTERS, ...saved }); setSavedFilter(true); }
     } catch { /* ignore corrupt saved filter */ }
   }, []);
@@ -177,7 +177,7 @@ export default function ComparePage() {
   const setF = (patch) => setFilters((f) => ({ ...f, ...patch }));
   const filtersActive = JSON.stringify(filters) !== JSON.stringify(EMPTY_FILTERS);
 
-  const saveFilter = () => { localStorage.setItem('edusetu_compare_filters', JSON.stringify(filters)); setSavedFilter(true); };
+  const saveFilter = () => { localStorage.setItem('shikhar360_compare_filters', JSON.stringify(filters)); setSavedFilter(true); };
 
   // ---- misc actions ------------------------------------------------------
   const allSaved = compareList.length > 0 && compareList.every((c) => wishlist.some((w) => w.id === c.id));
@@ -524,7 +524,7 @@ export default function ComparePage() {
               <h3 className="text-[13px] font-extrabold text-slate-900">Need Expert Advice?</h3>
               <p className="text-[11.5px] text-slate-500 mt-0.5 mb-3">Our education experts are here to help you.</p>
               <button type="button" onClick={() => setCounsellingModalOpen(true)} className="w-full flex items-center justify-center gap-2 py-2.5 rounded-md bg-[#f97316] hover:bg-[#ea580c] text-white text-[12.5px] font-bold cursor-pointer"><Phone className="w-4 h-4" /> Talk to Counsellor</button>
-              <a href={whatsappLink('Hi Edusetu, I want help comparing colleges.')} target="_blank" rel="noreferrer" className="mt-2 w-full flex items-center justify-center gap-2 py-2.5 rounded-md bg-[#17a34a] hover:bg-[#12883e] text-white text-[12.5px] font-bold"><MessageCircle className="w-4 h-4" /> Chat on WhatsApp</a>
+              <a href={whatsappLink('Hi Shikhar360, I want help comparing colleges.')} target="_blank" rel="noreferrer" className="mt-2 w-full flex items-center justify-center gap-2 py-2.5 rounded-md bg-[#17a34a] hover:bg-[#12883e] text-white text-[12.5px] font-bold"><MessageCircle className="w-4 h-4" /> Chat on WhatsApp</a>
               <p className="mt-2 text-[10.5px] text-slate-400 text-center">{BRAND.phone} · Mon–Sat 10 AM–7 PM</p>
             </div>
           </aside>

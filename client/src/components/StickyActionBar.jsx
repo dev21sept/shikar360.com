@@ -31,10 +31,10 @@ function ActionButton({ onClick, tone, icon: Icon, title, sub, active }) {
 }
 
 export function CollegeActionBar({ college, isCompared, isShortlisted, onEnquire, onCompare, onShortlist, onCounsellor, match, naac }) {
-  const [hidden, setHidden] = useState(() => sessionStorage.getItem('edusetu_actionbar_hidden') === '1');
+  const [hidden, setHidden] = useState(() => sessionStorage.getItem('shikhar360_actionbar_hidden') === '1');
   if (hidden) {
     return (
-      <button type="button" onClick={() => { sessionStorage.removeItem('edusetu_actionbar_hidden'); setHidden(false); }}
+      <button type="button" onClick={() => { sessionStorage.removeItem('shikhar360_actionbar_hidden'); setHidden(false); }}
         className="fixed bottom-[68px] lg:bottom-4 left-4 z-40 px-4 py-2.5 rounded-full bg-[#f97316] text-white text-xs font-bold shadow-xl cursor-pointer print:hidden">
         Enquire / Compare / Shortlist
       </button>
@@ -42,7 +42,7 @@ export function CollegeActionBar({ college, isCompared, isShortlisted, onEnquire
   }
   return (
     <div className="fixed bottom-[64px] lg:bottom-3 left-1/2 -translate-x-1/2 z-40 w-[min(1180px,calc(100%-16px))] bg-white rounded-xl border border-slate-200 shadow-[0_8px_32px_rgba(15,23,42,0.25)] print:hidden">
-      <button type="button" aria-label="Hide action bar" onClick={() => { sessionStorage.setItem('edusetu_actionbar_hidden', '1'); setHidden(true); }}
+      <button type="button" aria-label="Hide action bar" onClick={() => { sessionStorage.setItem('shikhar360_actionbar_hidden', '1'); setHidden(true); }}
         className="absolute -top-2.5 -right-2.5 w-6 h-6 rounded-full bg-white border border-slate-200 shadow flex items-center justify-center text-slate-500 hover:text-slate-900 cursor-pointer"><X className="w-3.5 h-3.5" /></button>
       <div className="flex flex-wrap items-center gap-3 px-4 pt-3 pb-2">
         <div className="hidden md:flex items-center gap-3 min-w-0 pr-2">

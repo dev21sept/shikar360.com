@@ -1,5 +1,5 @@
 {
-  "name": "edusetu",
+  "name": "shikhar360",
   "private": true,
   "scripts": {
     "server": "npm --prefix server start",
