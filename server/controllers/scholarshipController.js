@@ -18,7 +18,7 @@ export const getScholarships = async (req, res) => {
     const scholarships = await Scholarship.findAll({ where, order: [['applicationDeadline', 'ASC']] });
     return res.json({ success: true, count: scholarships.length, scholarships });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to fetch scholarships', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to fetch scholarships', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };
 
@@ -31,7 +31,7 @@ export const getScholarshipBySlug = async (req, res) => {
     }
     return res.json({ success: true, scholarship });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to fetch scholarship', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to fetch scholarship', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };
 
@@ -44,7 +44,7 @@ export const createScholarship = async (req, res) => {
     const scholarship = await Scholarship.create(data);
     return res.status(201).json({ success: true, scholarship });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to create scholarship', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to create scholarship', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };
 
@@ -58,7 +58,7 @@ export const updateScholarship = async (req, res) => {
     await scholarship.update(req.body);
     return res.json({ success: true, scholarship });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to update scholarship', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to update scholarship', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };
 
@@ -72,6 +72,6 @@ export const deleteScholarship = async (req, res) => {
     await scholarship.destroy();
     return res.json({ success: true, message: 'Scholarship deleted successfully' });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to delete scholarship', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to delete scholarship', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };

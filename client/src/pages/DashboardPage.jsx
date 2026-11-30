@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import AdminSidebar from '../components/admin/AdminSidebar';
 import AdminTopbar from '../components/admin/AdminTopbar';
+import CollegeEditor from '../components/admin/CollegeEditor';
 import BarChart from '../components/charts/BarChart';
 import SegmentedBar from '../components/charts/SegmentedBar';
 import CounsellingModal from '../components/CounsellingModal';
@@ -29,12 +30,24 @@ import {
   Award,
   Pencil,
   Trash2,
-  X
+  X,
+  MessageCircleQuestion,
+  Star,
+  Target,
+  Landmark,
+  Check,
+  Ban,
+  History,
+  MessageSquarePlus,
+  Upload,
+  Download,
+  UserPlus
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
   getLeads,
   updateLeadStatus,
+  addLeadActivity,
   getAttendanceSummary,
   getStudentResults,
   getStudentLedger,
@@ -42,8 +55,6 @@ import {
   getAccountsSummary,
   getColleges,
   getCourses,
-  createCollege,
-  updateCollege,
   deleteCollege,
   createCourse,
   updateCourse,
@@ -65,14 +76,38 @@ import {
   getArticles,
   createArticle,
   updateArticle,
-  deleteArticle
+  deleteArticle,
+  getUsers,
+  getRoles,
+  createUser,
+  updateUserRole,
+  updateUserStatus,
+  deleteUser,
+  getAllQuestionsAdmin,
+  updateQuestionStatus,
+  deleteQuestionAdmin,
+  getAllReviewsAdmin,
+  updateReviewStatus,
+  deleteReviewAdmin,
+  getCutoffs,
+  createCutoff,
+  deleteCutoff,
+  getBoards,
+  createBoard,
+  updateBoard,
+  deleteBoard,
+  getCollegeRepStats,
+  bulkAssignLeads,
+  importLeads
 } from '../services/api';
 
-const emptyCollegeForm = { name: '', city: '', state: '', universityType: 'Private', establishedYear: '', overview: '', logoUrl: '', bannerUrl: '' };
 const emptyCourseForm = { name: '', code: '', level: 'UG', iconName: 'BookOpen' };
 const emptyExamForm = { name: '', shortName: '', conductingBody: '', stream: 'Engineering', level: 'UG', status: 'Upcoming' };
 const emptyScholarshipForm = { name: '', provider: '', category: 'Merit-based', benefitAmount: '', status: 'Open' };
 const emptyArticleForm = { title: '', excerpt: '', content: '', category: 'Admission News', status: 'Published' };
+const emptyUserForm = { fullName: '', email: '', phone: '', password: '', roleName: 'counsellor', tenantId: '' };
+const emptyBoardForm = { name: '', shortName: '', className: 'Class 10', state: 'All India', status: 'Upcoming' };
+const emptyCutoffForm = { entranceExamId: '', collegeId: '', courseId: '', year: new Date().getFullYear(), round: 1, category: 'General', openingRank: '', closingRank: '' };
 
 const DashboardPage = () => {
   const { role: routeRole } = useParams();
@@ -105,9 +140,7 @@ const DashboardPage = () => {
 
   // Admin CRUD modal state
   const [collegeModalOpen, setCollegeModalOpen] = useState(false);
-  const [editingCollegeId, setEditingCollegeId] = useState(null);
-  const [collegeForm, setCollegeForm] = useState(emptyCollegeForm);
-  const [collegeSaving, setCollegeSaving] = useState(false);
+  const [editingCollege, setEditingCollege] = useState(null);
 
   const [courseModalOpen, setCourseModalOpen] = useState(false);
   const [editingCourseId, setEditingCourseId] = useState(null);
@@ -139,6 +172,45 @@ const DashboardPage = () => {
   const [editingArticleId, setEditingArticleId] = useState(null);
   const [articleForm, setArticleForm] = useState(emptyArticleForm);
   const [articleSaving, setArticleSaving] = useState(false);
+
+  // Super Admin: Users & Roles
+  const [users, setUsers] = useState([]);
+  const [roles, setRoles] = useState([]);
+  const [userModalOpen, setUserModalOpen] = useState(false);
+  const [userForm, setUserForm] = useState(emptyUserForm);
+  const [userSaving, setUserSaving] = useState(false);
+
+  // Admin: Q&A + Review moderation
+  const [adminQuestions, setAdminQuestions] = useState([]);
+  const [adminReviews, setAdminReviews] = useState([]);
+
+  // Admin: Predictor Cutoffs
+  const [cutoffs, setCutoffs] = useState([]);
+  const [cutoffModalOpen, setCutoffModalOpen] = useState(false);
+  const [cutoffForm, setCutoffForm] = useState(emptyCutoffForm);
+  const [cutoffSaving, setCutoffSaving] = useState(false);
+
+  // Board Exam Module
+  const [boards, setBoards] = useState([]);
+  const [boardModalOpen, setBoardModalOpen] = useState(false);
+  const [editingBoardId, setEditingBoardId] = useState(null);
+  const [boardForm, setBoardForm] = useState(emptyBoardForm);
+  const [boardSaving, setBoardSaving] = useState(false);
+
+  // College Rep: real tenant-scoped stats
+  const [collegeRepStats, setCollegeRepStats] = useState(null);
+
+  // CRM: Lead activity / call-notes timeline
+  const [activityModalLead, setActivityModalLead] = useState(null);
+  const [activityForm, setActivityForm] = useState({ type: 'Call', remarks: '' });
+  const [activitySaving, setActivitySaving] = useState(false);
+
+  // CRM: bulk assign / import / export (Admin & Super Admin Leads screen)
+  const [counsellors, setCounsellors] = useState([]);
+  const [selectedLeadIds, setSelectedLeadIds] = useState([]);
+  const [assignCounsellorId, setAssignCounsellorId] = useState('');
+  const [assigningLeads, setAssigningLeads] = useState(false);
+  const [importingLeads, setImportingLeads] = useState(false);
 
   useEffect(() => {
     fetchDashboardData();
@@ -209,7 +281,7 @@ const DashboardPage = () => {
     }
 
     if (['super_admin', 'college_rep', 'admin'].includes(activeRole)) {
-      const colRes = await getColleges();
+      const colRes = await getColleges({ limit: 100, sortBy: 'displayOrder', includeInactive: 'true' });
       if (colRes && colRes.success) {
         setColleges(colRes.colleges || []);
       }
@@ -231,6 +303,44 @@ const DashboardPage = () => {
       const articleRes = await getArticles();
       if (articleRes && articleRes.success) {
         setArticles(articleRes.articles || []);
+      }
+      const qnaRes = await getAllQuestionsAdmin();
+      if (qnaRes && qnaRes.success) {
+        setAdminQuestions(qnaRes.questions || []);
+      }
+      const reviewsRes = await getAllReviewsAdmin();
+      if (reviewsRes && reviewsRes.success) {
+        setAdminReviews(reviewsRes.reviews || []);
+      }
+      const cutoffsRes = await getCutoffs();
+      if (cutoffsRes && cutoffsRes.success) {
+        setCutoffs(cutoffsRes.cutoffs || []);
+      }
+      const boardsRes = await getBoards();
+      if (boardsRes && boardsRes.success) {
+        setBoards(boardsRes.boards || []);
+      }
+      const counsellorRes = await getUsers({ role: 'counsellor' });
+      if (counsellorRes && counsellorRes.success) {
+        setCounsellors(counsellorRes.users || []);
+      }
+    }
+
+    if (activeRole === 'super_admin') {
+      const usersRes = await getUsers();
+      if (usersRes && usersRes.success) {
+        setUsers(usersRes.users || []);
+      }
+      const rolesRes = await getRoles();
+      if (rolesRes && rolesRes.success) {
+        setRoles(rolesRes.roles || []);
+      }
+    }
+
+    if (activeRole === 'college_rep') {
+      const statsRes = await getCollegeRepStats();
+      if (statsRes && statsRes.success) {
+        setCollegeRepStats(statsRes);
       }
     }
   };
@@ -276,6 +386,167 @@ const DashboardPage = () => {
       setArticles((prev) => prev.filter((a) => a.id !== article.id));
     } else {
       alert(res.message || 'Failed to delete article');
+    }
+  };
+
+  // ============ User & Role management handlers ============
+  const openAddUser = () => {
+    setUserForm(emptyUserForm);
+    setUserModalOpen(true);
+  };
+
+  const submitUserForm = async (e) => {
+    e.preventDefault();
+    setUserSaving(true);
+    const res = await createUser({ ...userForm, tenantId: userForm.tenantId || null });
+    setUserSaving(false);
+    if (res.success) {
+      setUserModalOpen(false);
+      fetchDashboardData();
+    } else {
+      alert(res.message || 'Failed to create user');
+    }
+  };
+
+  const handleUserRoleChange = async (user, newRole) => {
+    const res = await updateUserRole(user.id, newRole, user.tenantId);
+    if (res.success) {
+      setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, role: newRole } : u)));
+    } else {
+      alert(res.message || 'Failed to update role');
+    }
+  };
+
+  const handleUserStatusToggle = async (user) => {
+    const newStatus = user.status === 'suspended' ? 'active' : 'suspended';
+    const res = await updateUserStatus(user.id, newStatus);
+    if (res.success) {
+      setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, status: newStatus } : u)));
+    } else {
+      alert(res.message || 'Failed to update status');
+    }
+  };
+
+  const handleDeleteUser = async (user) => {
+    if (!window.confirm(`Delete user "${user.fullName}"? This cannot be undone.`)) return;
+    const res = await deleteUser(user.id);
+    if (res.success) {
+      setUsers((prev) => prev.filter((u) => u.id !== user.id));
+    } else {
+      alert(res.message || 'Failed to delete user');
+    }
+  };
+
+  // ============ Q&A Moderation handlers ============
+  const handleQuestionStatusChange = async (id, status) => {
+    const res = await updateQuestionStatus(id, status);
+    if (res.success) {
+      setAdminQuestions((prev) => prev.map((q) => (q.id === id ? { ...q, status } : q)));
+    } else {
+      alert(res.message || 'Failed to update question');
+    }
+  };
+
+  const handleDeleteQuestionAdmin = async (q) => {
+    if (!window.confirm(`Delete question "${q.title}"? This cannot be undone.`)) return;
+    const res = await deleteQuestionAdmin(q.id);
+    if (res.success) {
+      setAdminQuestions((prev) => prev.filter((x) => x.id !== q.id));
+    } else {
+      alert(res.message || 'Failed to delete question');
+    }
+  };
+
+  // ============ Review Moderation handlers ============
+  const handleReviewStatusChange = async (id, status) => {
+    const res = await updateReviewStatus(id, status);
+    if (res.success) {
+      setAdminReviews((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
+    } else {
+      alert(res.message || 'Failed to update review');
+    }
+  };
+
+  const handleDeleteReviewAdmin = async (r) => {
+    if (!window.confirm(`Delete this review by "${r.studentName}"? This cannot be undone.`)) return;
+    const res = await deleteReviewAdmin(r.id);
+    if (res.success) {
+      setAdminReviews((prev) => prev.filter((x) => x.id !== r.id));
+    } else {
+      alert(res.message || 'Failed to delete review');
+    }
+  };
+
+  // ============ Predictor Cutoff handlers ============
+  const openAddCutoff = () => {
+    setCutoffForm(emptyCutoffForm);
+    setCutoffModalOpen(true);
+  };
+
+  const submitCutoffForm = async (e) => {
+    e.preventDefault();
+    setCutoffSaving(true);
+    const res = await createCutoff(cutoffForm);
+    setCutoffSaving(false);
+    if (res.success) {
+      setCutoffModalOpen(false);
+      fetchDashboardData();
+    } else {
+      alert(res.message || 'Failed to save cutoff');
+    }
+  };
+
+  const handleDeleteCutoff = async (c) => {
+    if (!window.confirm('Delete this cutoff record? This cannot be undone.')) return;
+    const res = await deleteCutoff(c.id);
+    if (res.success) {
+      setCutoffs((prev) => prev.filter((x) => x.id !== c.id));
+    } else {
+      alert(res.message || 'Failed to delete cutoff');
+    }
+  };
+
+  // ============ Board Exam CRUD handlers ============
+  const openAddBoard = () => {
+    setEditingBoardId(null);
+    setBoardForm(emptyBoardForm);
+    setBoardModalOpen(true);
+  };
+
+  const openEditBoard = (board) => {
+    setEditingBoardId(board.id);
+    setBoardForm({
+      name: board.name || '',
+      shortName: board.shortName || '',
+      className: board.className || 'Class 10',
+      state: board.state || 'All India',
+      status: board.status || 'Upcoming'
+    });
+    setBoardModalOpen(true);
+  };
+
+  const submitBoardForm = async (e) => {
+    e.preventDefault();
+    setBoardSaving(true);
+    const res = editingBoardId
+      ? await updateBoard(editingBoardId, boardForm)
+      : await createBoard(boardForm);
+    setBoardSaving(false);
+    if (res.success) {
+      setBoardModalOpen(false);
+      fetchDashboardData();
+    } else {
+      alert(res.message || 'Failed to save board');
+    }
+  };
+
+  const handleDeleteBoard = async (board) => {
+    if (!window.confirm(`Delete "${board.name}"? This cannot be undone.`)) return;
+    const res = await deleteBoard(board.id);
+    if (res.success) {
+      setBoards((prev) => prev.filter((b) => b.id !== board.id));
+    } else {
+      alert(res.message || 'Failed to delete board');
     }
   };
 
@@ -379,40 +650,13 @@ const DashboardPage = () => {
 
   // ============ College CRUD handlers ============
   const openAddCollege = () => {
-    setEditingCollegeId(null);
-    setCollegeForm(emptyCollegeForm);
+    setEditingCollege(null);
     setCollegeModalOpen(true);
   };
 
   const openEditCollege = (college) => {
-    setEditingCollegeId(college.id);
-    setCollegeForm({
-      name: college.name || '',
-      city: college.city || '',
-      state: college.state || '',
-      universityType: college.universityType || 'Private',
-      establishedYear: college.establishedYear || '',
-      overview: college.overview || '',
-      logoUrl: college.logoUrl || '',
-      bannerUrl: college.bannerUrl || ''
-    });
+    setEditingCollege(college);
     setCollegeModalOpen(true);
-  };
-
-  const submitCollegeForm = async (e) => {
-    e.preventDefault();
-    setCollegeSaving(true);
-    const payload = { ...collegeForm, establishedYear: collegeForm.establishedYear ? Number(collegeForm.establishedYear) : null };
-    const res = editingCollegeId
-      ? await updateCollege(editingCollegeId, payload)
-      : await createCollege(payload);
-    setCollegeSaving(false);
-    if (res.success) {
-      setCollegeModalOpen(false);
-      fetchDashboardData();
-    } else {
-      alert(res.message || 'Failed to save college');
-    }
   };
 
   const handleDeleteCollege = async (college) => {
@@ -475,6 +719,112 @@ const DashboardPage = () => {
     }
   };
 
+  // ============ CRM: selection, bulk-assign, import/export ============
+  const toggleLeadSelection = (id) => {
+    setSelectedLeadIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const toggleSelectAllLeads = () => {
+    setSelectedLeadIds((prev) => (prev.length === leads.length ? [] : leads.map((l) => l.id)));
+  };
+
+  const handleBulkAssignLeads = async () => {
+    if (!selectedLeadIds.length || !assignCounsellorId) {
+      alert('Select at least one lead and a counsellor/agent to assign to.');
+      return;
+    }
+    setAssigningLeads(true);
+    const res = await bulkAssignLeads(selectedLeadIds, Number(assignCounsellorId));
+    setAssigningLeads(false);
+    if (res.success) {
+      const counsellor = counsellors.find((c) => c.id === Number(assignCounsellorId));
+      setLeads((prev) => prev.map((l) => (selectedLeadIds.includes(l.id) ? { ...l, counsellor, assignedCounsellorId: Number(assignCounsellorId) } : l)));
+      setSelectedLeadIds([]);
+      setAssignCounsellorId('');
+      alert(res.message);
+    } else {
+      alert(res.message || 'Failed to assign leads');
+    }
+  };
+
+  const handleExportLeadsCSV = () => {
+    const headers = ['Name', 'Phone', 'Email', 'City', 'State', 'Status', 'Source', 'Assigned To'];
+    const rows = leads.map((l) => [
+      l.fullName, l.phone, l.email || '', l.city || '', l.state || '', l.status, l.source || '', l.counsellor?.fullName || ''
+    ]);
+    const csv = [headers, ...rows]
+      .map((row) => row.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `shikhar360-leads-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportLeadsFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImportingLeads(true);
+    try {
+      const text = await file.text();
+      const lines = text.replace(/\r/g, '').split('\n').filter((l) => l.trim());
+      if (lines.length < 2) {
+        alert('CSV must have a header row and at least one data row.');
+        return;
+      }
+      const splitCsvLine = (line) => line.match(/(".*?"|[^,]+)(?=,|$)/g)?.map((c) => c.replace(/^"|"$/g, '').trim()) || [];
+      const headers = splitCsvLine(lines[0]).map((h) => h.toLowerCase());
+      const leadsToImport = lines.slice(1).map((line) => {
+        const cells = splitCsvLine(line);
+        const row = {};
+        headers.forEach((h, i) => { row[h] = cells[i] || ''; });
+        return {
+          fullName: row.name || row.fullname || row['full name'] || '',
+          phone: row.phone || row.mobile || '',
+          email: row.email || '',
+          city: row.city || '',
+          state: row.state || '',
+          source: row.source || 'Bulk Import'
+        };
+      });
+      const res = await importLeads(leadsToImport);
+      if (res.success) {
+        alert(`Imported ${res.created} new lead(s). Skipped ${res.skipped} (duplicate/invalid).`);
+        fetchDashboardData();
+      } else {
+        alert(res.message || 'Failed to import leads');
+      }
+    } finally {
+      setImportingLeads(false);
+      e.target.value = '';
+    }
+  };
+
+  // ============ Lead Activity / Call-Notes Timeline ============
+  const openLeadActivity = (lead) => {
+    setActivityForm({ type: 'Call', remarks: '' });
+    setActivityModalLead(lead);
+  };
+
+  const submitLeadActivity = async (e) => {
+    e.preventDefault();
+    if (!activityForm.remarks.trim()) return;
+    setActivitySaving(true);
+    const res = await addLeadActivity(activityModalLead.id, activityForm.type, activityForm.remarks);
+    setActivitySaving(false);
+    if (res.success) {
+      const updatedActivities = [res.activity, ...(activityModalLead.activities || [])].slice(0, 5);
+      setLeads((prev) => prev.map((l) => (l.id === activityModalLead.id ? { ...l, activities: updatedActivities } : l)));
+      setActivityModalLead((prev) => ({ ...prev, activities: updatedActivities }));
+      setActivityForm({ type: 'Call', remarks: '' });
+    } else {
+      alert(res.message || 'Failed to log activity');
+    }
+  };
+
   const handlePayFeeInstallment = async () => {
     if (!ledger) return;
     setPaying(true);
@@ -511,12 +861,18 @@ const DashboardPage = () => {
 
   const pageTitles = {
     overview: 'Overview',
+    leads: 'Leads / CRM',
     colleges: 'Colleges',
     courses: 'Courses',
     exams: 'Entrance Exams',
+    cutoffs: 'Predictor Cutoffs',
+    boards: 'Board Exams',
     scholarships: 'Scholarships',
     articles: 'Articles / News',
     applications: 'Applications',
+    qna: 'Q&A Moderation',
+    reviews: 'Review Moderation',
+    users: 'Users & Roles',
   };
   const isAdminLike = ['admin', 'super_admin'].includes(activeRole);
 
@@ -606,17 +962,27 @@ const DashboardPage = () => {
                           </span>
                         </td>
                         <td className="p-3">
-                          <select
-                            value={l.status}
-                            onChange={(e) => handleLeadStatusChange(l.id, e.target.value)}
-                            className="p-1.5 rounded border border-gray-200 bg-white text-xs font-semibold focus:outline-none"
-                          >
-                            <option value="New">New</option>
-                            <option value="Contacted">Contacted</option>
-                            <option value="In Counselling">In Counselling</option>
-                            <option value="Converted">Converted</option>
-                            <option value="Dropped">Dropped</option>
-                          </select>
+                          <div className="flex items-center gap-2">
+                            <select
+                              value={l.status}
+                              onChange={(e) => handleLeadStatusChange(l.id, e.target.value)}
+                              className="p-1.5 rounded border border-gray-200 bg-white text-xs font-semibold focus:outline-none"
+                            >
+                              <option value="New">New</option>
+                              <option value="Contacted">Contacted</option>
+                              <option value="In Counselling">In Counselling</option>
+                              <option value="Converted">Converted</option>
+                              <option value="Dropped">Dropped</option>
+                            </select>
+                            <button
+                              onClick={() => openLeadActivity(l)}
+                              title="View / log call notes"
+                              className="flex items-center gap-1 px-2 py-1.5 rounded border border-gray-200 bg-white text-[11px] font-semibold text-slate-600 hover:bg-gray-50 shrink-0"
+                            >
+                              <History className="w-3.5 h-3.5" />
+                              Notes{l.activities?.length ? ` (${l.activities.length})` : ''}
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -928,38 +1294,70 @@ const DashboardPage = () => {
           <div className="space-y-6 animate-fadeIn">
             <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm flex items-center justify-between">
               <div>
-                <h2 className="text-xl font-bold text-slate-900">Amity University Representative Portal</h2>
+                <h2 className="text-xl font-bold text-slate-900">{collegeRepStats?.college?.name || 'Your Institution'} — Representative Portal</h2>
                 <p className="text-xs text-slate-500">
                   <span className="inline-flex items-center text-emerald-600 font-semibold mr-2">
-                    <CheckCircle className="w-3.5 h-3.5 mr-1" /> Tenant Isolated: Amity University (ID: 6)
+                    <CheckCircle className="w-3.5 h-3.5 mr-1" /> Tenant Isolated{collegeRepStats?.college ? `: ${collegeRepStats.college.name} (ID: ${collegeRepStats.college.id})` : ''}
                   </span>
-                  Manage your institution's profile, courses, faculty, and applicant verifications.
+                  Manage your institution's profile, courses and applicant verifications.
                 </p>
               </div>
-              <button
-                onClick={() => alert('New Course Offering Modal')}
+              <Link
+                to={`/colleges/${collegeRepStats?.college?.slug || ''}`}
                 className="px-4 py-2 bg-[#1a56db] text-white rounded-lg text-xs font-bold hover:bg-blue-700 shadow-xs"
               >
-                + Add Course
-              </button>
+                View Public Page
+              </Link>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div className="p-4 bg-white rounded-xl border border-gray-100 shadow-xs">
                 <div className="text-[11px] text-slate-400 font-semibold">Active Applications</div>
-                <div className="text-2xl font-black text-slate-900 mt-1">142</div>
+                <div className="text-2xl font-black text-slate-900 mt-1">{collegeRepStats?.activeApplications ?? 0}</div>
               </div>
               <div className="p-4 bg-white rounded-xl border border-gray-100 shadow-xs">
                 <div className="text-[11px] text-slate-400 font-semibold">Enrolled Students</div>
-                <div className="text-2xl font-black text-blue-600 mt-1">1,250</div>
+                <div className="text-2xl font-black text-blue-600 mt-1">{collegeRepStats?.enrolledStudents ?? 0}</div>
               </div>
               <div className="p-4 bg-white rounded-xl border border-gray-100 shadow-xs">
                 <div className="text-[11px] text-slate-400 font-semibold">Total Courses</div>
-                <div className="text-2xl font-black text-emerald-600 mt-1">24</div>
+                <div className="text-2xl font-black text-emerald-600 mt-1">{collegeRepStats?.totalCourses ?? 0}</div>
               </div>
               <div className="p-4 bg-white rounded-xl border border-gray-100 shadow-xs">
                 <div className="text-[11px] text-slate-400 font-semibold">Fee Collection Rate</div>
-                <div className="text-2xl font-black text-purple-600 mt-1">88%</div>
+                <div className="text-2xl font-black text-purple-600 mt-1">{collegeRepStats?.feeCollectionRate ?? 0}%</div>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+              <div className="p-4 border-b border-gray-100 font-bold text-xs text-slate-700">
+                Applications for Your College ({allApplications.length})
+              </div>
+              <div className="divide-y divide-gray-100">
+                {allApplications.length === 0 && (
+                  <p className="text-xs text-slate-400 p-4">No applications yet for your institution.</p>
+                )}
+                {allApplications.map((app) => (
+                  <div key={app.id} className="p-4 flex items-center justify-between gap-3">
+                    <div>
+                      <span className="font-bold text-slate-800 text-xs">{app.applicant?.fullName}</span>
+                      <span className="text-[11px] text-slate-400 ml-2">{app.course?.name || 'General Enquiry'} • {app.applicationNumber}</span>
+                    </div>
+                    <select
+                      value={app.status}
+                      onChange={(e) => handleApplicationStatusChange(app.id, e.target.value)}
+                      className="p-1.5 rounded border border-gray-200 bg-white text-xs font-semibold focus:outline-none"
+                    >
+                      <option value="Submitted">Submitted</option>
+                      <option value="Under Review">Under Review</option>
+                      <option value="Document Verification">Document Verification</option>
+                      <option value="Interview Scheduled">Interview Scheduled</option>
+                      <option value="Accepted">Accepted</option>
+                      <option value="Rejected">Rejected</option>
+                      <option value="Enrolled">Enrolled</option>
+                    </select>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -1124,6 +1522,106 @@ const DashboardPage = () => {
                   </div>
                 </div>
               </>
+            )}
+
+            {/* ---- LEADS / CRM (bulk assign + import/export) ---- */}
+            {activeSection === 'leads' && (
+              <div className="space-y-4">
+                <div className="bg-white rounded-2xl border border-gray-100 p-4 shadow-sm flex flex-wrap items-center gap-3">
+                  <div className="flex items-center gap-2 flex-1 min-w-[260px]">
+                    <select
+                      value={assignCounsellorId}
+                      onChange={(e) => setAssignCounsellorId(e.target.value)}
+                      className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none"
+                    >
+                      <option value="">Assign selected ({selectedLeadIds.length}) to counsellor/agent...</option>
+                      {counsellors.map((c) => (
+                        <option key={c.id} value={c.id}>{c.fullName} ({c.email})</option>
+                      ))}
+                    </select>
+                    <button
+                      onClick={handleBulkAssignLeads}
+                      disabled={assigningLeads || !selectedLeadIds.length || !assignCounsellorId}
+                      className="flex items-center gap-1.5 px-3 py-2 bg-[#1a56db] text-white rounded-lg text-xs font-bold hover:bg-blue-700 shadow-xs disabled:opacity-50 shrink-0"
+                    >
+                      <UserPlus className="w-3.5 h-3.5" />
+                      {assigningLeads ? 'Assigning...' : 'Assign'}
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <label className="flex items-center gap-1.5 px-3 py-2 bg-slate-900 text-white rounded-lg text-xs font-bold hover:bg-slate-800 shadow-xs cursor-pointer">
+                      <Upload className="w-3.5 h-3.5" />
+                      {importingLeads ? 'Importing...' : 'Import CSV'}
+                      <input type="file" accept=".csv" onChange={handleImportLeadsFile} disabled={importingLeads} className="hidden" />
+                    </label>
+                    <button
+                      onClick={handleExportLeadsCSV}
+                      className="flex items-center gap-1.5 px-3 py-2 bg-white border border-gray-200 text-slate-700 rounded-lg text-xs font-bold hover:bg-gray-50 shadow-xs"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      Export CSV
+                    </button>
+                  </div>
+                </div>
+                <p className="text-[11px] text-slate-400 px-1">
+                  CSV columns recognised on import: <code className="bg-gray-100 px-1 rounded">name, phone, email, city, state, source</code> (header row required).
+                </p>
+
+                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                  <div className="p-4 border-b border-gray-100 font-bold text-xs text-slate-700">
+                    All Leads ({leads.length})
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="bg-gray-50 text-slate-500 border-b border-gray-100 font-bold">
+                          <th className="p-3 w-8">
+                            <input type="checkbox" checked={leads.length > 0 && selectedLeadIds.length === leads.length} onChange={toggleSelectAllLeads} />
+                          </th>
+                          <th className="p-3">Student Name</th>
+                          <th className="p-3">Contact</th>
+                          <th className="p-3">Status</th>
+                          <th className="p-3">Assigned To</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {leads.map((l) => (
+                          <tr key={l.id} className="hover:bg-gray-50/50">
+                            <td className="p-3">
+                              <input type="checkbox" checked={selectedLeadIds.includes(l.id)} onChange={() => toggleLeadSelection(l.id)} />
+                            </td>
+                            <td className="p-3 font-bold text-slate-900">
+                              {l.fullName}
+                              <div className="text-[10px] text-slate-400 font-normal">{l.city || '—'}</div>
+                            </td>
+                            <td className="p-3 font-mono text-slate-700">
+                              +91 {l.phone}
+                              <div className="text-[10px] text-slate-400 font-sans">{l.email}</div>
+                            </td>
+                            <td className="p-3">
+                              <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                                l.status === 'Converted' ? 'bg-emerald-100 text-emerald-800' :
+                                l.status === 'In Counselling' ? 'bg-blue-100 text-blue-800' :
+                                l.status === 'Contacted' ? 'bg-amber-100 text-amber-800' :
+                                l.status === 'Dropped' ? 'bg-rose-100 text-rose-800' :
+                                'bg-gray-100 text-gray-800'
+                              }`}>
+                                {l.status}
+                              </span>
+                            </td>
+                            <td className="p-3 text-slate-700">
+                              {l.counsellor?.fullName || <span className="text-slate-300">Unassigned</span>}
+                            </td>
+                          </tr>
+                        ))}
+                        {leads.length === 0 && (
+                          <tr><td colSpan={5} className="p-6 text-center text-slate-400">No leads yet.</td></tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
             )}
 
             {/* ---- COLLEGES ---- */}
@@ -1395,6 +1893,240 @@ const DashboardPage = () => {
                 </div>
               </div>
             )}
+
+            {/* ---- PREDICTOR CUTOFFS ---- */}
+            {activeSection === 'cutoffs' && (
+              <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-bold text-slate-900">College Predictor Cutoff Dataset ({cutoffs.length})</h3>
+                  <button
+                    onClick={openAddCutoff}
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-bold hover:bg-slate-800 shadow-xs"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Cutoff</span>
+                  </button>
+                </div>
+                <div className="divide-y divide-gray-100">
+                  {cutoffs.length === 0 && (
+                    <p className="text-xs text-slate-400 py-3">No cutoff records yet. Click "Add Cutoff" to add one.</p>
+                  )}
+                  {cutoffs.map((c) => (
+                    <div key={c.id} className="py-3 flex items-center justify-between">
+                      <div>
+                        <span className="font-bold text-slate-800 text-xs">{c.exam?.shortName || c.exam?.name} → {c.college?.name}</span>
+                        <span className="text-[11px] text-slate-400 ml-2">{c.course?.name} • {c.category} • {c.year} Round {c.round}</span>
+                      </div>
+                      <div className="flex items-center space-x-3">
+                        <span className="text-[10px] bg-gray-100 px-2 py-0.5 rounded font-mono">Closing: {c.closingRank}</span>
+                        <button
+                          onClick={() => handleDeleteCutoff(c)}
+                          className="flex items-center gap-1 text-xs text-rose-600 hover:underline font-semibold"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ---- BOARD EXAMS ---- */}
+            {activeSection === 'boards' && (
+              <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-bold text-slate-900">Board Exams ({boards.length})</h3>
+                  <button
+                    onClick={openAddBoard}
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-bold hover:bg-slate-800 shadow-xs"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Board</span>
+                  </button>
+                </div>
+                <div className="divide-y divide-gray-100">
+                  {boards.length === 0 && (
+                    <p className="text-xs text-slate-400 py-3">No boards yet. Click "Add Board" to add one.</p>
+                  )}
+                  {boards.map((b) => (
+                    <div key={b.id} className="py-3 flex items-center justify-between">
+                      <div>
+                        <span className="font-bold text-slate-800 text-xs">{b.shortName || b.name}</span>
+                        <span className="text-[11px] text-slate-400 ml-2">({b.className} • {b.state})</span>
+                      </div>
+                      <div className="flex items-center space-x-3">
+                        <span className="text-[10px] bg-gray-100 px-2 py-0.5 rounded font-mono">{b.status}</span>
+                        <button
+                          onClick={() => openEditBoard(b)}
+                          className="flex items-center gap-1 text-xs text-blue-600 hover:underline font-semibold"
+                        >
+                          <Pencil className="w-3 h-3" />
+                          Edit
+                        </button>
+                        <button
+                          onClick={() => handleDeleteBoard(b)}
+                          className="flex items-center gap-1 text-xs text-rose-600 hover:underline font-semibold"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ---- Q&A MODERATION ---- */}
+            {activeSection === 'qna' && (
+              <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
+                <h3 className="text-sm font-bold text-slate-900 mb-3">Q&amp;A Moderation Queue ({adminQuestions.length})</h3>
+                <div className="divide-y divide-gray-100">
+                  {adminQuestions.length === 0 && (
+                    <p className="text-xs text-slate-400 py-3">No questions yet.</p>
+                  )}
+                  {adminQuestions.map((q) => (
+                    <div key={q.id} className="py-3 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="font-bold text-slate-800 text-xs truncate">{q.title}</div>
+                        <div className="text-[11px] text-slate-400">By {q.author?.fullName || 'Anonymous'} • {q.answers?.length || 0} answers</div>
+                      </div>
+                      <div className="flex items-center space-x-2 shrink-0">
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          q.status === 'Published' ? 'bg-emerald-100 text-emerald-800' :
+                          q.status === 'Removed' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'
+                        }`}>{q.status}</span>
+                        {q.status !== 'Published' && (
+                          <button onClick={() => handleQuestionStatusChange(q.id, 'Published')} className="flex items-center gap-1 text-xs text-emerald-600 hover:underline font-semibold">
+                            <Check className="w-3 h-3" /> Approve
+                          </button>
+                        )}
+                        {q.status !== 'Removed' && (
+                          <button onClick={() => handleQuestionStatusChange(q.id, 'Removed')} className="flex items-center gap-1 text-xs text-amber-600 hover:underline font-semibold">
+                            <Ban className="w-3 h-3" /> Remove
+                          </button>
+                        )}
+                        <button onClick={() => handleDeleteQuestionAdmin(q)} className="flex items-center gap-1 text-xs text-rose-600 hover:underline font-semibold">
+                          <Trash2 className="w-3 h-3" /> Delete
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ---- REVIEW MODERATION ---- */}
+            {activeSection === 'reviews' && (
+              <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
+                <h3 className="text-sm font-bold text-slate-900 mb-3">Review Moderation Queue ({adminReviews.length})</h3>
+                <div className="divide-y divide-gray-100">
+                  {adminReviews.length === 0 && (
+                    <p className="text-xs text-slate-400 py-3">No reviews yet.</p>
+                  )}
+                  {adminReviews.map((r) => (
+                    <div key={r.id} className="py-3 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="font-bold text-slate-800 text-xs truncate">{r.studentName} → {r.college?.name}</div>
+                        <div className="text-[11px] text-slate-400 truncate">{r.title || r.content} • ⭐ {r.rating}</div>
+                      </div>
+                      <div className="flex items-center space-x-2 shrink-0">
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          r.status === 'Approved' ? 'bg-emerald-100 text-emerald-800' :
+                          r.status === 'Rejected' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'
+                        }`}>{r.status}</span>
+                        {r.status !== 'Approved' && (
+                          <button onClick={() => handleReviewStatusChange(r.id, 'Approved')} className="flex items-center gap-1 text-xs text-emerald-600 hover:underline font-semibold">
+                            <Check className="w-3 h-3" /> Approve
+                          </button>
+                        )}
+                        {r.status !== 'Rejected' && (
+                          <button onClick={() => handleReviewStatusChange(r.id, 'Rejected')} className="flex items-center gap-1 text-xs text-amber-600 hover:underline font-semibold">
+                            <Ban className="w-3 h-3" /> Reject
+                          </button>
+                        )}
+                        <button onClick={() => handleDeleteReviewAdmin(r)} className="flex items-center gap-1 text-xs text-rose-600 hover:underline font-semibold">
+                          <Trash2 className="w-3 h-3" /> Delete
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ---- USERS & ROLES (Super Admin only) ---- */}
+            {activeSection === 'users' && activeRole === 'super_admin' && (
+              <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-bold text-slate-900">Platform Users ({users.length})</h3>
+                  <button
+                    onClick={openAddUser}
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-[#1a56db] text-white rounded-lg text-xs font-bold hover:bg-blue-700 shadow-xs"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add User</span>
+                  </button>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-gray-50 text-slate-500 border-b border-gray-100 font-bold">
+                        <th className="p-3">Name</th>
+                        <th className="p-3">Contact</th>
+                        <th className="p-3">Role</th>
+                        <th className="p-3">Status</th>
+                        <th className="p-3">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {users.map((u) => (
+                        <tr key={u.id} className="hover:bg-gray-50/50">
+                          <td className="p-3 font-bold text-slate-900">{u.fullName}</td>
+                          <td className="p-3 text-slate-700">
+                            {u.email}
+                            <div className="text-[10px] text-slate-400">+91 {u.phone}</div>
+                          </td>
+                          <td className="p-3">
+                            <select
+                              value={u.role || ''}
+                              onChange={(e) => handleUserRoleChange(u, e.target.value)}
+                              className="p-1.5 rounded border border-gray-200 bg-white text-xs font-semibold focus:outline-none"
+                            >
+                              {roles.map((r) => (
+                                <option key={r.id} value={r.name}>{r.displayName}</option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="p-3">
+                            <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                              u.status === 'active' ? 'bg-emerald-100 text-emerald-800' :
+                              u.status === 'suspended' ? 'bg-rose-100 text-rose-800' : 'bg-gray-100 text-gray-800'
+                            }`}>{u.status}</span>
+                          </td>
+                          <td className="p-3">
+                            <div className="flex items-center gap-3">
+                              <button onClick={() => handleUserStatusToggle(u)} className="flex items-center gap-1 text-xs text-amber-600 hover:underline font-semibold">
+                                {u.status === 'suspended' ? <Check className="w-3 h-3" /> : <Ban className="w-3 h-3" />}
+                                {u.status === 'suspended' ? 'Activate' : 'Suspend'}
+                              </button>
+                              <button onClick={() => handleDeleteUser(u)} className="flex items-center gap-1 text-xs text-rose-600 hover:underline font-semibold">
+                                <Trash2 className="w-3 h-3" /> Delete
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                      {users.length === 0 && (
+                        <tr><td colSpan={5} className="p-6 text-center text-slate-400">No users yet.</td></tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -1404,119 +2136,13 @@ const DashboardPage = () => {
       <AuthModal />
       <CityModal />
 
-      {/* College Add/Edit Modal */}
+      {/* College Add/Edit — full editor (basic info, home card, updates, tab content, gallery) */}
       {collegeModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
-            <button
-              type="button"
-              onClick={() => setCollegeModalOpen(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100"
-            >
-              <X className="w-4 h-4" />
-            </button>
-            <h3 className="text-base font-bold text-slate-900 mb-4">
-              {editingCollegeId ? 'Edit College' : 'Onboard New College'}
-            </h3>
-            <form onSubmit={submitCollegeForm} className="space-y-3">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">College Name</label>
-                <input
-                  type="text"
-                  required
-                  value={collegeForm.name}
-                  onChange={(e) => setCollegeForm({ ...collegeForm, name: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">City</label>
-                  <input
-                    type="text"
-                    required
-                    value={collegeForm.city}
-                    onChange={(e) => setCollegeForm({ ...collegeForm, city: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">State</label>
-                  <input
-                    type="text"
-                    required
-                    value={collegeForm.state}
-                    onChange={(e) => setCollegeForm({ ...collegeForm, state: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden"
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Type</label>
-                  <select
-                    value={collegeForm.universityType}
-                    onChange={(e) => setCollegeForm({ ...collegeForm, universityType: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden"
-                  >
-                    <option value="Private">Private</option>
-                    <option value="Deemed">Deemed</option>
-                    <option value="Autonomous">Autonomous</option>
-                    <option value="Government">Government</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Established Year</label>
-                  <input
-                    type="number"
-                    value={collegeForm.establishedYear}
-                    onChange={(e) => setCollegeForm({ ...collegeForm, establishedYear: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Logo Image URL</label>
-                <input
-                  type="text"
-                  value={collegeForm.logoUrl}
-                  onChange={(e) => setCollegeForm({ ...collegeForm, logoUrl: e.target.value })}
-                  placeholder="https://..."
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden"
-                />
-                {collegeForm.logoUrl && (
-                  <img src={collegeForm.logoUrl} alt="Logo preview" className="w-12 h-12 object-cover rounded-lg border border-slate-200 mt-2" />
-                )}
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Banner Image URL</label>
-                <input
-                  type="text"
-                  value={collegeForm.bannerUrl}
-                  onChange={(e) => setCollegeForm({ ...collegeForm, bannerUrl: e.target.value })}
-                  placeholder="https://..."
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Overview</label>
-                <textarea
-                  rows={3}
-                  value={collegeForm.overview}
-                  onChange={(e) => setCollegeForm({ ...collegeForm, overview: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={collegeSaving}
-                className="w-full py-2.5 bg-[#1a56db] hover:bg-[#1e429f] disabled:opacity-60 text-white font-bold rounded-xl text-sm shadow-md transition-all"
-              >
-                {collegeSaving ? 'Saving...' : (editingCollegeId ? 'Save Changes' : 'Create College')}
-              </button>
-            </form>
-          </div>
-        </div>
+        <CollegeEditor
+          college={editingCollege}
+          onClose={() => setCollegeModalOpen(false)}
+          onSaved={() => { setCollegeModalOpen(false); fetchDashboardData(); }}
+        />
       )}
 
       {/* Course Add/Edit Modal */}
@@ -1839,6 +2465,235 @@ const DashboardPage = () => {
                 {articleSaving ? 'Saving...' : (editingArticleId ? 'Save Changes' : 'Publish Article')}
               </button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* User Add Modal (Super Admin) */}
+      {userModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+            <button type="button" onClick={() => setUserModalOpen(false)} className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+              <X className="w-4 h-4" />
+            </button>
+            <h3 className="text-base font-bold text-slate-900 mb-4">Add New User</h3>
+            <form onSubmit={submitUserForm} className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
+                <input type="text" required value={userForm.fullName} onChange={(e) => setUserForm({ ...userForm, fullName: e.target.value })} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Email</label>
+                  <input type="email" required value={userForm.email} onChange={(e) => setUserForm({ ...userForm, email: e.target.value })} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Phone</label>
+                  <input type="text" required value={userForm.phone} onChange={(e) => setUserForm({ ...userForm, phone: e.target.value })} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden" />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Temporary Password</label>
+                <input type="text" required value={userForm.password} onChange={(e) => setUserForm({ ...userForm, password: e.target.value })} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Role</label>
+                  <select value={userForm.roleName} onChange={(e) => setUserForm({ ...userForm, roleName: e.target.value })} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden">
+                    {(roles.length ? roles : [
+                      { name: 'admin', displayName: 'Admin' }, { name: 'counsellor', displayName: 'Counsellor' },
+                      { name: 'college_rep', displayName: 'College Rep' }, { name: 'faculty', displayName: 'Faculty' },
+                      { name: 'accounts', displayName: 'Accounts' }, { name: 'partner', displayName: 'Partner' },
+                      { name: 'moderator', displayName: 'Moderator' }
+                    ]).map((r) => (
+                      <option key={r.name} value={r.name}>{r.displayName}</option>
+                    ))}
+                  </select>
+                </div>
+                {['college_rep', 'faculty', 'accounts'].includes(userForm.roleName) && (
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">College ID (tenant)</label>
+                    <input type="number" value={userForm.tenantId} onChange={(e) => setUserForm({ ...userForm, tenantId: e.target.value })} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden" />
+                  </div>
+                )}
+              </div>
+              <button type="submit" disabled={userSaving} className="w-full py-2.5 bg-[#1a56db] hover:bg-[#1e429f] disabled:opacity-60 text-white font-bold rounded-xl text-sm shadow-md transition-all">
+                {userSaving ? 'Creating...' : 'Create User'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Cutoff Add Modal */}
+      {cutoffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+            <button type="button" onClick={() => setCutoffModalOpen(false)} className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+              <X className="w-4 h-4" />
+            </button>
+            <h3 className="text-base font-bold text-slate-900 mb-4">Add Cutoff Record</h3>
+            <form onSubmit={submitCutoffForm} className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Entrance Exam ID</label>
+                  <input type="number" required value={cutoffForm.entranceExamId} onChange={(e) => setCutoffForm({ ...cutoffForm, entranceExamId: e.target.value })} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">College ID</label>
+                  <input type="number" required value={cutoffForm.collegeId} onChange={(e) => setCutoffForm({ ...cutoffForm, collegeId: e.target.value })} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Course ID</label>
+                  <input type="number" value={cutoffForm.courseId} onChange={(e) => setCutoffForm({ ...cutoffForm, courseId: e.target.value })} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Category</label>
+                  <select value={cutoffForm.category} onChange={(e) => setCutoffForm({ ...cutoffForm, category: e.target.value })} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden">
+                    <option value="General">General</option>
+                    <option value="OBC">OBC</option>
+                    <option value="SC">SC</option>
+                    <option value="ST">ST</option>
+                    <option value="EWS">EWS</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Year</label>
+                  <input type="number" required value={cutoffForm.year} onChange={(e) => setCutoffForm({ ...cutoffForm, year: e.target.value })} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Opening Rank</label>
+                  <input type="number" value={cutoffForm.openingRank} onChange={(e) => setCutoffForm({ ...cutoffForm, openingRank: e.target.value })} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Closing Rank</label>
+                  <input type="number" required value={cutoffForm.closingRank} onChange={(e) => setCutoffForm({ ...cutoffForm, closingRank: e.target.value })} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden" />
+                </div>
+              </div>
+              <button type="submit" disabled={cutoffSaving} className="w-full py-2.5 bg-[#1a56db] hover:bg-[#1e429f] disabled:opacity-60 text-white font-bold rounded-xl text-sm shadow-md transition-all">
+                {cutoffSaving ? 'Saving...' : 'Create Cutoff'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Board Add/Edit Modal */}
+      {boardModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+            <button type="button" onClick={() => setBoardModalOpen(false)} className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+              <X className="w-4 h-4" />
+            </button>
+            <h3 className="text-base font-bold text-slate-900 mb-4">{editingBoardId ? 'Edit Board' : 'Add New Board'}</h3>
+            <form onSubmit={submitBoardForm} className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Board Name</label>
+                <input type="text" required value={boardForm.name} onChange={(e) => setBoardForm({ ...boardForm, name: e.target.value })} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Short Name</label>
+                  <input type="text" value={boardForm.shortName} onChange={(e) => setBoardForm({ ...boardForm, shortName: e.target.value })} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">State</label>
+                  <input type="text" value={boardForm.state} onChange={(e) => setBoardForm({ ...boardForm, state: e.target.value })} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Class</label>
+                  <select value={boardForm.className} onChange={(e) => setBoardForm({ ...boardForm, className: e.target.value })} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden">
+                    <option value="Class 10">Class 10</option>
+                    <option value="Class 12">Class 12</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Status</label>
+                  <select value={boardForm.status} onChange={(e) => setBoardForm({ ...boardForm, status: e.target.value })} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-[#1a56db] focus:outline-hidden">
+                    <option value="Upcoming">Upcoming</option>
+                    <option value="Ongoing">Ongoing</option>
+                    <option value="Result Declared">Result Declared</option>
+                  </select>
+                </div>
+              </div>
+              <button type="submit" disabled={boardSaving} className="w-full py-2.5 bg-[#1a56db] hover:bg-[#1e429f] disabled:opacity-60 text-white font-bold rounded-xl text-sm shadow-md transition-all">
+                {boardSaving ? 'Saving...' : (editingBoardId ? 'Save Changes' : 'Create Board')}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Lead Activity / Call-Notes Timeline Modal (Counsellor / Admin / Super Admin) */}
+      {activityModalLead && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+            <button
+              type="button"
+              onClick={() => setActivityModalLead(null)}
+              className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <h3 className="text-base font-bold text-slate-900">{activityModalLead.fullName}</h3>
+            <p className="text-xs text-slate-500 mb-4">+91 {activityModalLead.phone} • {activityModalLead.status}</p>
+
+            <form onSubmit={submitLeadActivity} className="space-y-3 mb-5 p-4 bg-gray-50 rounded-xl border border-gray-100">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+                <MessageSquarePlus className="w-4 h-4 text-[#1a56db]" />
+                <span>Log a Call / Note</span>
+              </div>
+              <div className="grid grid-cols-[120px_1fr] gap-2">
+                <select
+                  value={activityForm.type}
+                  onChange={(e) => setActivityForm({ ...activityForm, type: e.target.value })}
+                  className="px-2 py-2 bg-white border border-slate-200 rounded-lg text-xs focus:outline-hidden"
+                >
+                  <option value="Call">Call</option>
+                  <option value="Email">Email</option>
+                  <option value="SMS">SMS</option>
+                  <option value="WhatsApp">WhatsApp</option>
+                  <option value="Note">Note</option>
+                </select>
+                <input
+                  type="text"
+                  required
+                  placeholder="What was discussed / next step..."
+                  value={activityForm.remarks}
+                  onChange={(e) => setActivityForm({ ...activityForm, remarks: e.target.value })}
+                  className="px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs focus:outline-hidden"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={activitySaving}
+                className="w-full py-2 bg-[#1a56db] hover:bg-[#1e429f] disabled:opacity-60 text-white font-bold rounded-lg text-xs"
+              >
+                {activitySaving ? 'Logging...' : 'Log Activity'}
+              </button>
+            </form>
+
+            <h4 className="text-xs font-bold text-slate-700 mb-2">Recent History</h4>
+            <div className="space-y-2.5">
+              {(!activityModalLead.activities || activityModalLead.activities.length === 0) && (
+                <p className="text-xs text-slate-400">No activity logged yet.</p>
+              )}
+              {(activityModalLead.activities || []).map((a) => (
+                <div key={a.id} className="flex items-start gap-2.5 text-xs">
+                  <span className="shrink-0 px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-bold text-[10px] mt-0.5">{a.type}</span>
+                  <div className="min-w-0">
+                    <p className="text-slate-700">{a.remarks}</p>
+                    <p className="text-[10px] text-slate-400">{a.createdAt ? new Date(a.createdAt).toLocaleString('en-IN') : ''}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}

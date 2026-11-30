@@ -1,7 +1,9 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { getMe, passwordLogin, verifyOtpAndLogin } from '../services/api';
+import { getMe, passwordLogin, verifyOtpAndLogin, storeTokens, clearTokens } from '../services/api';
 
 const AuthContext = createContext();
+const COMPARE_UNLOCK_KEY = 'edusetu_compare_unlock';
+const COMPARE_UNLOCK_DAYS = 90;
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -15,39 +17,36 @@ export const AuthProvider = ({ children }) => {
     }
   });
 
-  // Default comparison matching Part 1 mockup: Amity, Manipal, Chandigarh
-  const [compareList, setCompareList] = useState([
-    {
-      id: 6,
-      slug: 'amity-university',
-      name: 'Amity University',
-      city: 'Noida',
-      state: 'Uttar Pradesh',
-      rating: 4.2,
-      reviewCount: 512,
-      logoUrl: 'https://images.unsplash.com/photo-1564981797816-1043664bf78d?w=120&auto=format&fit=crop&q=80'
-    },
-    {
-      id: 7,
-      slug: 'manipal-university',
-      name: 'Manipal University',
-      city: 'Jaipur',
-      state: 'Rajasthan',
-      rating: 4.1,
-      reviewCount: 436,
-      logoUrl: 'https://images.unsplash.com/photo-1590012314607-cda9d9b699ae?w=120&auto=format&fit=crop&q=80'
-    },
-    {
-      id: 8,
-      slug: 'chandigarh-university',
-      name: 'Chandigarh University',
-      city: 'Mohali',
-      state: 'Punjab',
-      rating: 4.0,
-      reviewCount: 398,
-      logoUrl: 'https://images.unsplash.com/photo-1576495199011-eb94736d05d6?w=120&auto=format&fit=crop&q=80'
+  // Colleges selected for comparison (max 4). Starts empty; adding one requires the enquiry form (see below).
+  const [compareList, setCompareList] = useState([]);
+
+  // Comparison is gated behind an enquiry form. The unlock lasts 90 days on this device.
+  const [compareUnlocked, setCompareUnlocked] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(COMPARE_UNLOCK_KEY) || 'null');
+      return !!saved && Date.now() - saved.at < COMPARE_UNLOCK_DAYS * 86400000;
+    } catch {
+      return false;
     }
-  ]);
+  });
+  const [compareGate, setCompareGate] = useState({ open: false, pending: null });
+
+  // Student quiz answers used for Best Match scores (kept on this device).
+  const [preferences, setPreferencesState] = useState(() => {
+    try {
+      const saved = localStorage.getItem('edusetu_prefs');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const setPreferences = (prefs) => {
+    const next = prefs ? { ...prefs, completedAt: prefs.completedAt || new Date().toISOString() } : null;
+    setPreferencesState(next);
+    if (next) localStorage.setItem('edusetu_prefs', JSON.stringify(next));
+    else localStorage.removeItem('edusetu_prefs');
+  };
 
   const [counsellingModalOpen, setCounsellingModalOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -68,7 +67,7 @@ export const AuthProvider = ({ children }) => {
     if (res && res.success && res.user) {
       setUser(res.user);
     } else {
-      localStorage.removeItem('shikhar360_token');
+      clearTokens();
       setUser(null);
     }
     setLoading(false);
@@ -77,25 +76,35 @@ export const AuthProvider = ({ children }) => {
   const handlePasswordLogin = async (identifier, password) => {
     const res = await passwordLogin(identifier, password);
     if (res.success && res.tokens?.accessToken) {
-      localStorage.setItem('shikhar360_token', res.tokens.accessToken);
+      storeTokens(res.tokens);
       setUser(res.user);
       return { success: true, user: res.user };
     }
     return { success: false, message: res.message || 'Login failed' };
   };
 
-  const handleOtpLogin = async (phone, otp, fullName, roleName) => {
-    const res = await verifyOtpAndLogin(phone, otp, fullName, roleName);
+  const handleOtpLogin = async (phone, otp, fullName, roleName, password) => {
+    const res = await verifyOtpAndLogin(phone, otp, fullName, roleName, password);
     if (res.success && res.tokens?.accessToken) {
-      localStorage.setItem('shikhar360_token', res.tokens.accessToken);
+      storeTokens(res.tokens);
       setUser(res.user);
       return { success: true, user: res.user };
     }
     return { success: false, message: res.message || 'Verification failed' };
   };
 
+  // Does the logged-in user hold this permission? (Super Admin holds all of them.)
+  const can = (key) => {
+    if (!user) return false;
+    if (Array.isArray(user.permissions)) return user.permissions.includes('*') || user.permissions.includes(key);
+    // Older backend / demo role switcher: no permission list, fall back to the role.
+    if (user.role === 'super_admin') return true;
+    if (user.role === 'admin') return key !== 'users.view' && !key.startsWith('users.');
+    return false;
+  };
+
   const logout = () => {
-    localStorage.removeItem('shikhar360_token');
+    clearTokens();
     setUser(null);
   };
 
@@ -117,6 +126,12 @@ export const AuthProvider = ({ children }) => {
   };
 
   const addToCompare = (college) => {
+    // Comparing is unlocked by submitting a quick enquiry form once. Until then, show the form and
+    // remember which college the visitor wanted - it is added automatically after they submit.
+    if (!compareUnlocked) {
+      setCompareGate({ open: true, pending: college || null });
+      return;
+    }
     if (compareList.length >= 4) {
       alert('You can compare up to 4 colleges at a time.');
       return;
@@ -124,6 +139,18 @@ export const AuthProvider = ({ children }) => {
     if (!compareList.some(c => c.id === college.id)) {
       setCompareList([...compareList, college]);
     }
+  };
+
+  const openCompareGate = () => setCompareGate({ open: true, pending: null });
+  const closeCompareGate = () => setCompareGate({ open: false, pending: null });
+
+  // Called after the enquiry form was submitted successfully.
+  const unlockCompare = () => {
+    const pending = compareGate.pending;
+    localStorage.setItem(COMPARE_UNLOCK_KEY, JSON.stringify({ at: Date.now() }));
+    setCompareUnlocked(true);
+    setCompareGate({ open: false, pending: null });
+    if (pending) setCompareList((list) => (list.length >= 4 || list.some((c) => c.id === pending.id) ? list : [...list, pending]));
   };
 
   // Demo switcher to test all 9 dashboards directly
@@ -152,13 +179,22 @@ export const AuthProvider = ({ children }) => {
       loginWithPassword: handlePasswordLogin,
       loginWithOtp: handleOtpLogin,
       logout,
+      can,
       switchRoleDemo,
       wishlist,
       toggleWishlist,
       compareList,
+      setCompareList,
       addToCompare,
+      compareUnlocked,
+      compareGate,
+      openCompareGate,
+      closeCompareGate,
+      unlockCompare,
       removeFromCompare,
       clearCompare,
+      preferences,
+      setPreferences,
       counsellingModalOpen,
       setCounsellingModalOpen,
       authModalOpen,

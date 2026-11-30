@@ -1,6 +1,7 @@
 ﻿import React, { useState } from 'react';
 import { X, CheckCircle2, User, Phone, MapPin, BookOpen, ArrowRight } from 'lucide-react';
 import { COURSES_GRID } from '../data/mockData';
+import { submitLead } from '../services/api';
 
 export default function LeadModal({ isOpen, onClose }) {
   const [formData, setFormData] = useState({
@@ -10,12 +11,25 @@ export default function LeadModal({ isOpen, onClose }) {
     course: 'MBA',
   });
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitted(true);
+    setSending(true);
+    setError('');
+    const res = await submitLead({
+      fullName: formData.name,
+      phone: formData.phone,
+      city: formData.city,
+      source: 'Homepage Counselling Modal',
+      notes: `Interested in: ${formData.course}`,
+    });
+    setSending(false);
+    if (res?.success) setSubmitted(true);
+    else setError(res?.message || 'Could not submit. Please try again.');
   };
 
   return (
@@ -36,7 +50,7 @@ export default function LeadModal({ isOpen, onClose }) {
             </div>
             <h3 className="text-2xl font-black text-slate-900">Enquiry Submitted!</h3>
             <p className="text-sm text-slate-600 max-w-sm mx-auto leading-relaxed">
-              Thank you, <strong className="text-slate-900">{formData.name}</strong>! A <span className="font-bold text-[#1a56db]">Shikhar360</span> senior education counsellor has been assigned and will call you on <strong className="text-[#1a56db]">+91 {formData.phone}</strong> shortly.
+              Thank you, <strong className="text-slate-900">{formData.name}</strong>! A <span className="font-bold text-[#1a56db]">Edusetu</span> senior education counsellor has been assigned and will call you on <strong className="text-[#1a56db]">+91 {formData.phone}</strong> shortly.
             </p>
             <div className="pt-4">
               <button
@@ -56,7 +70,7 @@ export default function LeadModal({ isOpen, onClose }) {
                 Get Expert Admission Counselling
               </h3>
               <p className="text-xs text-slate-500 mt-1">
-                Fill this short form to speak directly with a Shikhar360 admissions expert for your preferred course.
+                Fill this short form to speak directly with a Edusetu admissions expert for your preferred course.
               </p>
             </div>
 
@@ -126,12 +140,14 @@ export default function LeadModal({ isOpen, onClose }) {
                 </div>
               </div>
 
+              {error && <p className="text-xs font-semibold text-rose-600">{error}</p>}
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="w-full py-3.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  disabled={sending}
+                  className="w-full py-3.5 bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-slate-950 font-black rounded-xl text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <span>Request Callback Now</span>
+                  <span>{sending ? 'Submitting...' : 'Request Callback Now'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -146,3 +162,4 @@ export default function LeadModal({ isOpen, onClose }) {
     </div>
   );
 }
+

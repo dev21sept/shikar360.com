@@ -20,6 +20,12 @@ build/
 .env.*
 !.env.example
 
+# Uploaded student documents (private data)
+server/uploads/
+
+# Local database exports/dumps (may contain real student PII)
+database-export/
+
 # Temporary / Journal Files
 *.sqlite-journal
 *.log

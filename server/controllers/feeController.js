@@ -1,17 +1,32 @@
-import { StudentFeeLedger, Payment, Student, User, FeeTemplate, College } from '../models/index.js';
+import { StudentFeeLedger, Payment, Student, User, FeeTemplate, College, ParentLink } from '../models/index.js';
+
+const STAFF_ROLES = ['admin', 'super_admin', 'accounts'];
+
+// Student id the logged-in user is allowed to access (own record, or linked child for parents)
+const resolveOwnStudentId = async (user) => {
+  if (user.role === 'student') {
+    const s = await Student.findOne({ where: { userId: user.id } });
+    return s ? s.id : null;
+  }
+  if (user.role === 'parent') {
+    const link = await ParentLink.findOne({ where: { parentUserId: user.id } });
+    return link ? link.studentId : null;
+  }
+  return null;
+};
 
 export const getStudentLedger = async (req, res) => {
   try {
-    let studentId = req.query.studentId;
+    let studentId = null;
 
-    if (!studentId && req.user.role === 'student') {
-      const student = await Student.findOne({ where: { userId: req.user.id } });
-      if (student) studentId = student.id;
-    }
-
-    if (!studentId && req.user.role === 'parent') {
-      const student = await Student.findOne();
-      if (student) studentId = student.id;
+    if (STAFF_ROLES.includes(req.user.role)) {
+      studentId = req.query.studentId || null;
+    } else {
+      studentId = await resolveOwnStudentId(req.user);
+      // A non-staff user may only view their own (or linked child's) ledger
+      if (!studentId || (req.query.studentId && String(req.query.studentId) !== String(studentId))) {
+        return res.json({ success: true, ledger: null });
+      }
     }
 
     const ledger = await StudentFeeLedger.findOne({
@@ -32,7 +47,7 @@ export const getStudentLedger = async (req, res) => {
 
     return res.json({ success: true, ledger });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Error fetching fee ledger', error: error.message });
+    return res.status(500).json({ success: false, message: 'Error fetching fee ledger', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };
 
@@ -44,7 +59,20 @@ export const payFee = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Fee ledger not found' });
     }
 
+    if (!STAFF_ROLES.includes(req.user.role)) {
+      const ownId = await resolveOwnStudentId(req.user);
+      if (!ownId || String(ownId) !== String(ledger.studentId)) {
+        return res.status(403).json({ success: false, message: 'You can only pay your own fee ledger' });
+      }
+    }
+
     const payAmount = parseFloat(amount);
+    if (!Number.isFinite(payAmount) || payAmount <= 0) {
+      return res.status(400).json({ success: false, message: 'Amount must be a positive number' });
+    }
+    if (payAmount > parseFloat(ledger.balanceDue ?? ledger.totalAmount)) {
+      return res.status(400).json({ success: false, message: 'Amount exceeds balance due' });
+    }
     const txnId = 'PAY_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
     const receiptNum = 'RCPT-' + Math.floor(100000 + Math.random() * 900000);
 
@@ -74,7 +102,7 @@ export const payFee = async (req, res) => {
       updatedLedger: ledger
     });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Payment processing failed', error: error.message });
+    return res.status(500).json({ success: false, message: 'Payment processing failed', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };
 
@@ -115,6 +143,6 @@ export const getAccountsSummary = async (req, res) => {
       ledgers
     });
   } catch (error) {
-    return res.status(500).json({ success: false, error: error.message });
+    return res.status(500).json({ success: false, error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };

@@ -23,16 +23,35 @@ import ArticleDetailPage from './pages/ArticleDetailPage';
 import CareerCompassPage from './pages/CareerCompassPage';
 import MockTestsPage from './pages/MockTestsPage';
 import MockTestAttemptPage from './pages/MockTestAttemptPage';
+import BoardsPage from './pages/BoardsPage';
+import BoardDetailPage from './pages/BoardDetailPage';
+import MobileBottomNav from './components/MobileBottomNav';
+import CompareGateModal from './components/CompareGateModal';
+import QuizPage from './pages/QuizPage';
+import ApplyPage from './pages/ApplyPage';
+import MyApplicationsPage from './pages/MyApplicationsPage';
+import ApplicationTrackerPage from './pages/ApplicationTrackerPage';
+import AdmissionPaymentPage from './pages/AdmissionPaymentPage';
+import MakePaymentPage from './pages/MakePaymentPage';
+import NotificationsPage from './pages/NotificationsPage';
+import MyPaymentsPage from './pages/MyPaymentsPage';
+import RecommendationsPage from './pages/RecommendationsPage';
 
 function App() {
   return (
     <AuthProvider>
       <Router>
+        <MobileBottomNav />
+        <CompareGateModal />
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/colleges" element={<CollegesPage />} />
+          <Route path="/colleges/:slug/apply" element={<ApplyPage />} />
           <Route path="/colleges/:slug" element={<CollegeDetailPage />} />
+          <Route path="/colleges/:slug/:tab" element={<CollegeDetailPage />} />
           <Route path="/compare" element={<ComparePage />} />
+          <Route path="/quiz" element={<QuizPage />} />
+          <Route path="/recommendations" element={<RecommendationsPage />} />
           <Route path="/courses" element={<CoursesPage />} />
           <Route path="/courses/:slug" element={<CourseDetailPage />} />
           <Route path="/study-abroad" element={<StudyAbroadPage type="general" />} />
@@ -50,7 +69,17 @@ function App() {
           <Route path="/career-compass" element={<CareerCompassPage />} />
           <Route path="/mock-tests" element={<MockTestsPage />} />
           <Route path="/mock-tests/:id" element={<MockTestAttemptPage />} />
+          <Route path="/boards" element={<BoardsPage />} />
+          <Route path="/boards/:slug" element={<BoardDetailPage />} />
           
+          {/* Student portal: applications, admission offers, payments, updates */}
+          <Route path="/my/applications" element={<MyApplicationsPage />} />
+          <Route path="/my/applications/:id" element={<ApplicationTrackerPage />} />
+          <Route path="/my/applications/:id/admission" element={<AdmissionPaymentPage />} />
+          <Route path="/my/applications/:id/pay" element={<MakePaymentPage />} />
+          <Route path="/my/notifications" element={<NotificationsPage />} />
+          <Route path="/my/payments" element={<MyPaymentsPage />} />
+
           {/* Multi-role Dashboards */}
           <Route path="/dashboard" element={<Navigate to="/dashboard/student" replace />} />
           <Route path="/dashboard/:role" element={<DashboardPage />} />

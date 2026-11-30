@@ -46,7 +46,7 @@ export const getAttendanceSummary = async (req, res) => {
       records
     });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Error fetching attendance', error: error.message });
+    return res.status(500).json({ success: false, message: 'Error fetching attendance', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };
 
@@ -76,7 +76,7 @@ export const markAttendance = async (req, res) => {
 
     return res.status(201).json({ success: true, message: 'Attendance recorded successfully', session });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Error marking attendance', error: error.message });
+    return res.status(500).json({ success: false, message: 'Error marking attendance', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };
 
@@ -106,6 +106,6 @@ export const getStudentResults = async (req, res) => {
 
     return res.json({ success: true, results });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Error fetching results', error: error.message });
+    return res.status(500).json({ success: false, message: 'Error fetching results', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };

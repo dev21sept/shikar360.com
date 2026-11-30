@@ -11,7 +11,7 @@ export const getArticles = async (req, res) => {
     const articles = await Article.findAll({ where, order: [['publishedAt', 'DESC']] });
     return res.json({ success: true, count: articles.length, articles });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to fetch articles', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to fetch articles', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };
 
@@ -24,7 +24,7 @@ export const getArticleBySlug = async (req, res) => {
     }
     return res.json({ success: true, article });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to fetch article', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to fetch article', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };
 
@@ -40,7 +40,7 @@ export const createArticle = async (req, res) => {
     const article = await Article.create(data);
     return res.status(201).json({ success: true, article });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to create article', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to create article', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };
 
@@ -58,7 +58,7 @@ export const updateArticle = async (req, res) => {
     await article.update(data);
     return res.json({ success: true, article });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to update article', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to update article', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };
 
@@ -72,6 +72,6 @@ export const deleteArticle = async (req, res) => {
     await article.destroy();
     return res.json({ success: true, message: 'Article deleted successfully' });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to delete article', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to delete article', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };

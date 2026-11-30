@@ -1,5 +1,8 @@
 ﻿import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowUp, MapPin, Phone, Mail } from 'lucide-react';
+import Logo from './Logo';
+import { BRAND } from '../config/brand';
 
 export default function Footer() {
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -21,7 +24,7 @@ export default function Footer() {
   };
 
   return (
-    <footer className="bg-[#0b1329] text-slate-300 pt-16 pb-8 border-t border-slate-800">
+    <footer className="bg-[#0b1f4f] text-slate-300 pt-14 pb-6 border-t border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* 6-Column Main Footer Grid */}
@@ -29,17 +32,9 @@ export default function Footer() {
           
           {/* Col 1: Brand & Bio */}
           <div className="lg:col-span-1 space-y-4">
-            <a href="/" className="inline-block">
-              <div className="flex items-center text-2xl font-black tracking-tight leading-none">
-                <span className="text-[#3b82f6]">SHIKHAR</span>
-                <span className="text-[#f97316]">360</span>
-              </div>
-              <span className="text-[10px] font-semibold text-slate-400 tracking-wider">
-                Compare. Choose. Connect.
-              </span>
-            </a>
+            <Logo dark />
             <p className="text-xs text-slate-400 leading-relaxed">
-              India's premier education discovery, comparison and admission platform helping students select the right universities with Shikhar360.
+              {BRAND.name} is India's Education Discovery &amp; Admission Platform. Compare colleges, universities &amp; courses and take the right step towards your bright future.
             </p>
             {/* Social SVG Icons */}
             <div className="flex items-center space-x-3 pt-2">
@@ -62,12 +57,12 @@ export default function Footer() {
           <div>
             <h4 className="text-white font-bold text-sm tracking-wide uppercase mb-4 text-slate-200">Top Categories</h4>
             <ul className="space-y-2 text-xs">
-              <li><a href="#courses" className="hover:text-white transition-colors">Distance Education</a></li>
-              <li><a href="#courses" className="hover:text-white transition-colors">Online MBA</a></li>
-              <li><a href="#courses" className="hover:text-white transition-colors">Online MCA</a></li>
-              <li><a href="#courses" className="hover:text-white transition-colors">Online BBA</a></li>
-              <li><a href="#courses" className="hover:text-white transition-colors">Online BCA</a></li>
-              <li><a href="#courses" className="text-blue-400 hover:underline font-semibold">View All Courses →</a></li>
+              <li><Link to="/courses?type=online" className="hover:text-white transition-colors">Distance Education</Link></li>
+              <li><Link to="/colleges?search=Online%20MBA" className="hover:text-white transition-colors">Online MBA</Link></li>
+              <li><Link to="/colleges?search=Online%20MCA" className="hover:text-white transition-colors">Online MCA</Link></li>
+              <li><Link to="/colleges?search=Online%20BBA" className="hover:text-white transition-colors">Online BBA</Link></li>
+              <li><Link to="/colleges?search=Online%20BCA" className="hover:text-white transition-colors">Online BCA</Link></li>
+              <li><Link to="/courses" className="text-blue-400 hover:underline font-semibold">View All</Link></li>
             </ul>
           </div>
 
@@ -75,12 +70,12 @@ export default function Footer() {
           <div>
             <h4 className="text-white font-bold text-sm tracking-wide uppercase mb-4 text-slate-200">MBBS Abroad</h4>
             <ul className="space-y-2 text-xs">
-              <li><a href="#mbbs" className="hover:text-white transition-colors">MBBS in Russia</a></li>
-              <li><a href="#mbbs" className="hover:text-white transition-colors">MBBS in Uzbekistan</a></li>
-              <li><a href="#mbbs" className="hover:text-white transition-colors">MBBS in Kazakhstan</a></li>
-              <li><a href="#mbbs" className="hover:text-white transition-colors">MBBS in Georgia</a></li>
-              <li><a href="#mbbs" className="hover:text-white transition-colors">MBBS in Philippines</a></li>
-              <li><a href="#mbbs" className="text-emerald-400 hover:underline font-semibold">View All Countries →</a></li>
+              <li><Link to="/mbbs-abroad" className="hover:text-white transition-colors">MBBS in Russia</Link></li>
+              <li><Link to="/mbbs-abroad" className="hover:text-white transition-colors">MBBS in Uzbekistan</Link></li>
+              <li><Link to="/mbbs-abroad" className="hover:text-white transition-colors">MBBS in Kazakhstan</Link></li>
+              <li><Link to="/mbbs-abroad" className="hover:text-white transition-colors">MBBS in Georgia</Link></li>
+              <li><Link to="/mbbs-abroad" className="hover:text-white transition-colors">MBBS in Philippines</Link></li>
+              <li><Link to="/mbbs-abroad" className="text-emerald-400 hover:underline font-semibold">View All</Link></li>
             </ul>
           </div>
 
@@ -88,12 +83,12 @@ export default function Footer() {
           <div>
             <h4 className="text-white font-bold text-sm tracking-wide uppercase mb-4 text-slate-200">Study Abroad</h4>
             <ul className="space-y-2 text-xs">
-              <li><a href="#study-abroad" className="hover:text-white transition-colors">Study in UK</a></li>
-              <li><a href="#study-abroad" className="hover:text-white transition-colors">Study in USA</a></li>
-              <li><a href="#study-abroad" className="hover:text-white transition-colors">Study in Canada</a></li>
-              <li><a href="#study-abroad" className="hover:text-white transition-colors">Study in Australia</a></li>
-              <li><a href="#study-abroad" className="hover:text-white transition-colors">Study in Germany</a></li>
-              <li><a href="#study-abroad" className="text-purple-400 hover:underline font-semibold">View All Programs →</a></li>
+              <li><Link to="/study-abroad/uk" className="hover:text-white transition-colors">Study in UK</Link></li>
+              <li><Link to="/study-abroad/usa" className="hover:text-white transition-colors">Study in USA</Link></li>
+              <li><Link to="/study-abroad/canada" className="hover:text-white transition-colors">Study in Canada</Link></li>
+              <li><Link to="/study-abroad/australia" className="hover:text-white transition-colors">Study in Australia</Link></li>
+              <li><Link to="/study-abroad/germany" className="hover:text-white transition-colors">Study in Germany</Link></li>
+              <li><Link to="/study-abroad" className="text-purple-400 hover:underline font-semibold">View All</Link></li>
             </ul>
           </div>
 
@@ -101,12 +96,12 @@ export default function Footer() {
           <div>
             <h4 className="text-white font-bold text-sm tracking-wide uppercase mb-4 text-slate-200">Quick Links</h4>
             <ul className="space-y-2 text-xs">
-              <li><a href="#compare" className="hover:text-white transition-colors">Compare Colleges</a></li>
-              <li><a href="#colleges" className="hover:text-white transition-colors">Colleges by Courses</a></li>
-              <li><a href="#universities" className="hover:text-white transition-colors">Universities by Course</a></li>
-              <li><a href="#news" className="hover:text-white transition-colors">Admission News 2026</a></li>
-              <li><a href="#resources" className="hover:text-white transition-colors">Education Resources</a></li>
-              <li><a href="#faqs" className="hover:text-white transition-colors">Frequently Asked Questions</a></li>
+              <li><Link to="/compare" className="hover:text-white transition-colors">Compare Colleges</Link></li>
+              <li><Link to="/colleges" className="hover:text-white transition-colors">Colleges by Courses</Link></li>
+              <li><Link to="/colleges?type=Deemed" className="hover:text-white transition-colors">Universities by Courses</Link></li>
+              <li><Link to="/articles" className="hover:text-white transition-colors">Admission News</Link></li>
+              <li><Link to="/exams" className="hover:text-white transition-colors">Education Resources</Link></li>
+              <li><Link to="/qna" className="hover:text-white transition-colors">FAQs</Link></li>
             </ul>
           </div>
 
@@ -115,15 +110,15 @@ export default function Footer() {
             <h4 className="text-white font-bold text-sm tracking-wide uppercase mb-4 text-slate-200">Contact Us</h4>
             <div className="flex items-start gap-2.5 text-xs text-slate-400">
               <MapPin className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
-              <span>Indore, Madhya Pradesh, India - 452001</span>
+              <span>{BRAND.address}</span>
             </div>
             <div className="flex items-center gap-2.5 text-xs text-slate-400">
               <Phone className="w-4 h-4 text-amber-400 shrink-0" />
-              <a href="tel:+917428800111" className="hover:text-white">+91 7428 800 111</a>
+              <a href={BRAND.phoneHref} className="hover:text-white">{BRAND.phone}</a>
             </div>
             <div className="flex items-center gap-2.5 text-xs text-slate-400">
               <Mail className="w-4 h-4 text-sky-400 shrink-0" />
-              <a href="mailto:support@shikhar360.com" className="hover:text-white">support@shikhar360.com</a>
+              <a href={`mailto:${BRAND.email}`} className="hover:text-white">{BRAND.email}</a>
             </div>
           </div>
 
@@ -132,7 +127,7 @@ export default function Footer() {
         {/* Bottom Bar */}
         <div className="pt-8 flex flex-col md:flex-row items-center justify-between text-xs text-slate-500 gap-4">
           <div>
-            © 2026 Shikhar360 Education Pvt. Ltd. All Rights Reserved.
+            © {new Date().getFullYear()} {BRAND.legalName} All Rights Reserved.
           </div>
           <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-slate-400">
             <a href="#about" className="hover:text-white transition-colors">About Us</a>

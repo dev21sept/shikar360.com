@@ -20,7 +20,7 @@ export const getExams = async (req, res) => {
     const exams = await EntranceExam.findAll({ where, order: [['examDate', 'ASC']] });
     return res.json({ success: true, count: exams.length, exams });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to fetch exams', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to fetch exams', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };
 
@@ -33,7 +33,7 @@ export const getExamBySlug = async (req, res) => {
     }
     return res.json({ success: true, exam });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to fetch exam', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to fetch exam', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };
 
@@ -46,7 +46,7 @@ export const createExam = async (req, res) => {
     const exam = await EntranceExam.create(data);
     return res.status(201).json({ success: true, exam });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to create exam', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to create exam', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };
 
@@ -60,7 +60,7 @@ export const updateExam = async (req, res) => {
     await exam.update(req.body);
     return res.json({ success: true, exam });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to update exam', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to update exam', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };
 
@@ -74,6 +74,6 @@ export const deleteExam = async (req, res) => {
     await exam.destroy();
     return res.json({ success: true, message: 'Exam deleted successfully' });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to delete exam', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to delete exam', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };

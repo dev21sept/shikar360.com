@@ -2,19 +2,35 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Building2, BookOpen, GraduationCap, Award, FileText, FileCheck,
-  PhoneCall, Users, CreditCard, UserCheck, TrendingUp, LogOut, GlobeLock, ChevronDown
+  PhoneCall, Users, CreditCard, UserCheck, TrendingUp, LogOut, GlobeLock, ChevronDown,
+  MessageCircleQuestion, Star, Target, Landmark, ShieldCheck
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 const ADMIN_SECTIONS = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'colleges', label: 'Colleges', icon: Building2 },
-  { id: 'courses', label: 'Courses', icon: BookOpen },
-  { id: 'exams', label: 'Exams', icon: GraduationCap },
-  { id: 'scholarships', label: 'Scholarships', icon: Award },
-  { id: 'articles', label: 'Articles', icon: FileText },
-  { id: 'applications', label: 'Applications', icon: FileCheck },
+  // perm: a person sees the section if they hold ANY of these permissions (Super Admin holds all).
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard, perm: ['overview.view'] },
+  { id: 'leads', label: 'Leads / CRM', icon: PhoneCall, perm: ['leads.view', 'leads.view_all'] },
+  { id: 'colleges', label: 'Colleges', icon: Building2, perm: ['colleges.edit', 'colleges.create_delete'] },
+  { id: 'courses', label: 'Courses', icon: BookOpen, perm: ['courses.manage'] },
+  { id: 'exams', label: 'Exams', icon: GraduationCap, perm: ['exams.manage'] },
+  { id: 'cutoffs', label: 'Predictor Cutoffs', icon: Target, perm: ['cutoffs.manage'] },
+  { id: 'boards', label: 'Board Exams', icon: Landmark, perm: ['boards.manage'] },
+  { id: 'scholarships', label: 'Scholarships', icon: Award, perm: ['scholarships.manage'] },
+  { id: 'articles', label: 'Articles', icon: FileText, perm: ['articles.manage'] },
+  { id: 'applications', label: 'Applications', icon: FileCheck, perm: ['applications.view'] },
+  { id: 'qna', label: 'Q&A Moderation', icon: MessageCircleQuestion, perm: ['moderation.manage'] },
+  { id: 'reviews', label: 'Review Moderation', icon: Star, perm: ['moderation.manage'] },
 ];
+
+// Super Admin only — user & role management
+const SUPER_ADMIN_SECTIONS = [
+  { id: 'users', label: 'Users & Roles', icon: ShieldCheck, perm: ['users.view'] },
+];
+
+// Sections of the admin workspace this person may open.
+export const visibleAdminSections = (can) =>
+  [...ADMIN_SECTIONS, ...SUPER_ADMIN_SECTIONS].filter((s) => s.perm.some((p) => can(p)));
 
 const ROLE_ICON = {
   super_admin: GlobeLock,
@@ -41,7 +57,7 @@ const ROLES_LIST = [
 ];
 
 export default function AdminSidebar({ activeRole, activeSection, onSectionChange }) {
-  const { user, logout, switchRoleDemo } = useAuth();
+  const { user, logout, can } = useAuth();
   const navigate = useNavigate();
   const isAdminLike = ['admin', 'super_admin'].includes(activeRole);
   const RoleIcon = ROLE_ICON[activeRole] || LayoutDashboard;
@@ -58,17 +74,17 @@ export default function AdminSidebar({ activeRole, activeSection, onSectionChang
       {/* Brand */}
       <Link to="/" className="flex items-center gap-3 h-16 px-4 shrink-0 border-b border-white/10">
         <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#1a56db] to-blue-400 flex items-center justify-center text-white font-black text-xs shrink-0">
-          S360
+          ES
         </div>
         <span className="text-sm font-black text-white whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150">
-          SHIKHAR<span className="text-orange-400">360</span>
+          EDU<span className="text-orange-400">SETU</span>
         </span>
       </Link>
 
       {/* Nav sections (admin/super_admin get the full set; other roles get a single Dashboard entry) */}
       <nav className="flex-1 overflow-y-auto py-3 space-y-1 px-2">
         {isAdminLike ? (
-          ADMIN_SECTIONS.map((s) => {
+          visibleAdminSections(can).map((s) => {
             const Icon = s.icon;
             const active = activeSection === s.id;
             return (

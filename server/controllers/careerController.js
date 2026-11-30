@@ -155,7 +155,7 @@ export const submitCareerAssessment = async (req, res) => {
       }
     });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to process assessment', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to process assessment', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };
 
@@ -175,6 +175,6 @@ export const getMyCareerAssessments = async (req, res) => {
     }));
     return res.json({ success: true, assessments: mapped });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to fetch assessments', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to fetch assessments', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };

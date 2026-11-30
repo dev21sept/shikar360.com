@@ -18,7 +18,7 @@ export const getMockTests = async (req, res) => {
     }));
     return res.json({ success: true, tests: withCounts });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to fetch mock tests', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to fetch mock tests', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };
 
@@ -49,7 +49,7 @@ export const getMockTestForAttempt = async (req, res) => {
       }
     });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to fetch mock test', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to fetch mock test', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };
 
@@ -116,7 +116,7 @@ export const submitMockAttempt = async (req, res) => {
       review
     });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to submit attempt', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to submit attempt', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };
 
@@ -129,7 +129,7 @@ export const getMyAttempts = async (req, res) => {
     });
     return res.json({ success: true, attempts });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to fetch attempts', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to fetch attempts', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };
 
@@ -154,7 +154,7 @@ export const createMockTest = async (req, res) => {
 
     return res.status(201).json({ success: true, test });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to create mock test', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to create mock test', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };
 
@@ -169,6 +169,6 @@ export const deleteMockTest = async (req, res) => {
     await test.destroy();
     return res.json({ success: true, message: 'Mock test deleted successfully' });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to delete mock test', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to delete mock test', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };

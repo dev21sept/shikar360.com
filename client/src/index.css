@@ -26,6 +26,11 @@
   }
 }
 
+/* Room for the phone bottom tab bar (see MobileBottomNav) */
+@media (max-width: 1023px) {
+  body { padding-bottom: 56px; }
+}
+
 /* Custom scrollbar for horizontal carousels */
 .hide-scrollbar::-webkit-scrollbar {
   display: none;

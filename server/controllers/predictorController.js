@@ -65,7 +65,45 @@ export const predictColleges = async (req, res) => {
       results
     });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Prediction failed', error: error.message });
+    return res.status(500).json({ success: false, message: 'Prediction failed', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
+  }
+};
+
+// Admin view: list cutoff dataset rows for the Predictor data management screen.
+export const getCutoffs = async (req, res) => {
+  try {
+    const { entranceExamId, collegeId, year } = req.query;
+    const where = {};
+    if (entranceExamId) where.entranceExamId = entranceExamId;
+    if (collegeId) where.collegeId = collegeId;
+    if (year) where.year = year;
+
+    const cutoffs = await Cutoff.findAll({
+      where,
+      include: [
+        { model: EntranceExam, as: 'exam', attributes: ['id', 'name', 'shortName', 'slug'] },
+        { model: College, as: 'college', attributes: ['id', 'name', 'slug'] },
+        { model: Course, as: 'course', attributes: ['id', 'name', 'level'] }
+      ],
+      order: [['year', 'DESC'], ['closingRank', 'ASC']]
+    });
+    return res.json({ success: true, count: cutoffs.length, cutoffs });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Failed to fetch cutoffs', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
+  }
+};
+
+export const updateCutoff = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const cutoff = await Cutoff.findByPk(id);
+    if (!cutoff) {
+      return res.status(404).json({ success: false, message: 'Cutoff not found' });
+    }
+    await cutoff.update(req.body);
+    return res.json({ success: true, cutoff });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Failed to update cutoff', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };
 
@@ -74,7 +112,7 @@ export const createCutoff = async (req, res) => {
     const cutoff = await Cutoff.create(req.body);
     return res.status(201).json({ success: true, cutoff });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to create cutoff', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to create cutoff', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };
 
@@ -88,6 +126,6 @@ export const deleteCutoff = async (req, res) => {
     await cutoff.destroy();
     return res.json({ success: true, message: 'Cutoff deleted successfully' });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to delete cutoff', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to delete cutoff', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };

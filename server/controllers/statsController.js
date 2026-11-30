@@ -15,7 +15,7 @@ export const getHomepageStats = async (req, res) => {
       }
     });
   } catch (error) {
-    return res.status(500).json({ success: false, error: error.message });
+    return res.status(500).json({ success: false, error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };
 
@@ -32,6 +32,6 @@ export const getTestimonials = async (req, res) => {
       testimonials: reviews
     });
   } catch (error) {
-    return res.status(500).json({ success: false, error: error.message });
+    return res.status(500).json({ success: false, error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };

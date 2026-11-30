@@ -32,6 +32,6 @@ export const getPartnerStats = async (req, res) => {
       leads
     });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Failed to fetch partner stats', error: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to fetch partner stats', error: process.env.NODE_ENV === 'production' ? undefined : error.message });
   }
 };

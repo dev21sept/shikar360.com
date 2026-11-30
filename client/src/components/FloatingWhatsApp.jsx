@@ -20,7 +20,7 @@ export default function FloatingWhatsApp() {
 
       {/* WhatsApp Circular Action Button */}
       <a
-        href="https://wa.me/917428800111?text=Hi%20Shikhar360%2C%20I%20would%20like%20guidance%20for%20admissions."
+        href="https://wa.me/917428800111?text=Hi%20Edusetu%2C%20I%20would%20like%20guidance%20for%20admissions."
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Chat on WhatsApp"
@@ -41,3 +41,4 @@ export default function FloatingWhatsApp() {
     </div>
   );
 }
+

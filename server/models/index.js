@@ -14,6 +14,16 @@ export const User = sequelize.define('User', {
   status: { type: DataTypes.ENUM('active', 'inactive', 'suspended'), defaultValue: 'active' },
   lastLoginAt: { type: DataTypes.DATE },
   referralCode: { type: DataTypes.STRING, unique: true }, // used by 'partner' role users
+  notificationPrefs: { type: DataTypes.JSON },            // { email, sms, whatsapp } booleans (default: all on)
+}, { timestamps: true });
+
+// 1b. AccessProfile: a custom role made of permission checkboxes (see config/permissions.js)
+export const AccessProfile = sequelize.define('AccessProfile', {
+  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+  name: { type: DataTypes.STRING, allowNull: false, unique: true },        // slug, e.g. caller
+  displayName: { type: DataTypes.STRING, allowNull: false },
+  description: { type: DataTypes.STRING },
+  permissions: { type: DataTypes.JSON, allowNull: false, defaultValue: [] },
 }, { timestamps: true });
 
 // 2. Role
@@ -29,7 +39,8 @@ export const Role = sequelize.define('Role', {
       'accounts',
       'student',
       'parent',
-      'partner'
+      'partner',
+      'moderator'
     ),
     unique: true,
     allowNull: false
@@ -41,6 +52,7 @@ export const Role = sequelize.define('Role', {
 // 3. UserRole (Maps user -> role + optional tenant_id for college-scoped roles)
 export const UserRole = sequelize.define('UserRole', {
   id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+  accessProfileId: { type: DataTypes.INTEGER },   // optional custom access profile (overrides the role's default permissions)
   userId: { type: DataTypes.INTEGER, allowNull: false },
   roleId: { type: DataTypes.INTEGER, allowNull: false },
   tenantId: { type: DataTypes.INTEGER, allowNull: true }, // College ID for tenant isolation
@@ -72,8 +84,26 @@ export const College = sequelize.define('College', {
   admissionProcess: { type: DataTypes.TEXT },
   highestPackage: { type: DataTypes.STRING },
   averagePackage: { type: DataTypes.STRING },
+  // ---- Listing card fields (homepage "Top Colleges" card) ----
+  score: { type: DataTypes.FLOAT },                    // Shikhar360 score out of 10
+  approvalsText: { type: DataTypes.STRING },           // e.g. "AICTE, UGC"
+  topCourseName: { type: DataTypes.STRING },           // e.g. "B.Tech Computer Science and Engineering"
+  topCourseFee: { type: DataTypes.INTEGER },           // total fee in rupees
+  rankingText: { type: DataTypes.STRING },             // e.g. "#2 NIRF Engineering 2025"
+  brochureUrl: { type: DataTypes.STRING },
+  displayOrder: { type: DataTypes.INTEGER, defaultValue: 0 },
+  // ---- Detail page content (all editable from admin) ----
+  studentsEnrolled: { type: DataTypes.INTEGER },
+  learningMode: { type: DataTypes.STRING },                    // e.g. "100% Online", "On Campus"
+  // { highest, average, median (LPA numbers), rate (%), recruitersCount, year, trend: [{ year, avg }] }
+  placementStats: { type: DataTypes.JSON },
+  recruiters: { type: DataTypes.JSON, defaultValue: [] },      // ['Deloitte', 'Wipro', ...]
+  highlights: { type: DataTypes.JSON, defaultValue: [] },      // ['UGC & AICTE Entitled', ...]
+  galleryImages: { type: DataTypes.JSON, defaultValue: [] },   // [url, ...]
+  latestUpdates: { type: DataTypes.JSON, defaultValue: [] },   // [{ date, text, link }]
+  sections: { type: DataTypes.JSON, defaultValue: {} },        // { info: '...', admission: '...', ... }
   status: { type: DataTypes.ENUM('active', 'inactive'), defaultValue: 'active' },
-}, { 
+}, {
   timestamps: true,
   indexes: [
     { fields: ['city'] },
@@ -292,7 +322,38 @@ export const Application = sequelize.define('Application', {
     defaultValue: 'Submitted'
   },
   remarks: { type: DataTypes.TEXT },
+  // ---- Multi-step admission flow ----
+  // `status` (above) stays on the legacy enum so existing admin screens keep working;
+  // `stage` is the fine-grained student-facing workflow state.
+  stage: { type: DataTypes.STRING, defaultValue: 'Submitted' },
+  isDraft: { type: DataTypes.BOOLEAN, defaultValue: false },
+  currentStep: { type: DataTypes.INTEGER, defaultValue: 1 },
+  personalDetails: { type: DataTypes.JSON },
+  academicDetails: { type: DataTypes.JSON },
+  courseDetails: { type: DataTypes.JSON },
+  documents: { type: DataTypes.JSON },     // { photo: { fileName, mimeType, size, status, uploadedAt, path } ... }
+  timeline: { type: DataTypes.JSON },      // [{ stage, title, message, at }]
+  offer: { type: DataTypes.JSON },         // admission offer + fee schedule + scholarship
+  declarationAccepted: { type: DataTypes.BOOLEAN, defaultValue: false },
+  couponCode: { type: DataTypes.STRING },
+  submittedAt: { type: DataTypes.DATE },
 }, { timestamps: true });
+
+// 24b. ApplicationPayment (admission / seat-confirmation fee payments)
+export const ApplicationPayment = sequelize.define('ApplicationPayment', {
+  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+  transactionId: { type: DataTypes.STRING, unique: true },
+  receiptNumber: { type: DataTypes.STRING },
+  idempotencyKey: { type: DataTypes.STRING },
+  amount: { type: DataTypes.DECIMAL(12, 2), allowNull: false },
+  method: { type: DataTypes.STRING },            // card | upi | netbanking | wallet | international
+  status: { type: DataTypes.STRING, defaultValue: 'Success' },   // Success | Failed
+  installmentNo: { type: DataTypes.INTEGER },    // null = full payment
+  gateway: { type: DataTypes.STRING, defaultValue: 'Demo Gateway' },
+  instrument: { type: DataTypes.STRING },        // e.g. "VISA ****4242", "UPI name@bank" (never full card data)
+  failureReason: { type: DataTypes.STRING },
+  paidAt: { type: DataTypes.DATE },
+}, { timestamps: true, indexes: [{ fields: ['applicationId'] }, { fields: ['idempotencyKey'] }] });
 
 // 25. Review
 export const Review = sequelize.define('Review', {
@@ -313,6 +374,7 @@ export const Notification = sequelize.define('Notification', {
   title: { type: DataTypes.STRING, allowNull: false },
   message: { type: DataTypes.STRING, allowNull: false },
   type: { type: DataTypes.STRING, defaultValue: 'system' },
+  channel: { type: DataTypes.STRING, defaultValue: 'app' },   // app | email | sms | whatsapp
   isRead: { type: DataTypes.BOOLEAN, defaultValue: false },
   link: { type: DataTypes.STRING },
 }, { timestamps: true });
@@ -441,6 +503,27 @@ export const Cutoff = sequelize.define('Cutoff', {
   closingRank: { type: DataTypes.INTEGER, allowNull: false },
 }, { timestamps: true, indexes: [{ fields: ['entranceExamId'] }, { fields: ['collegeId'] }] });
 
+// 36. Board (Board Exam Module: Class 10 / 12 boards)
+export const Board = sequelize.define('Board', {
+  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+  slug: { type: DataTypes.STRING, unique: true, allowNull: false },
+  name: { type: DataTypes.STRING, allowNull: false },
+  shortName: { type: DataTypes.STRING },
+  className: { type: DataTypes.ENUM('Class 10', 'Class 12'), defaultValue: 'Class 10' },
+  state: { type: DataTypes.STRING, defaultValue: 'All India' },
+  examStartDate: { type: DataTypes.DATEONLY },
+  examEndDate: { type: DataTypes.DATEONLY },
+  resultDate: { type: DataTypes.DATEONLY },
+  overview: { type: DataTypes.TEXT },
+  syllabus: { type: DataTypes.TEXT },
+  examPattern: { type: DataTypes.TEXT },
+  preparationTips: { type: DataTypes.TEXT },
+  officialWebsite: { type: DataTypes.STRING },
+  logoUrl: { type: DataTypes.STRING },
+  status: { type: DataTypes.ENUM('Upcoming', 'Ongoing', 'Result Declared'), defaultValue: 'Upcoming' },
+  isFeatured: { type: DataTypes.BOOLEAN, defaultValue: false },
+}, { timestamps: true, indexes: [{ fields: ['className'] }, { fields: ['status'] }] });
+
 // ================= RELATIONSHIPS =================
 
 // Users & Roles
@@ -448,6 +531,8 @@ User.belongsToMany(Role, { through: UserRole, foreignKey: 'userId' });
 Role.belongsToMany(User, { through: UserRole, foreignKey: 'roleId' });
 UserRole.belongsTo(User, { foreignKey: 'userId' });
 UserRole.belongsTo(Role, { foreignKey: 'roleId' });
+UserRole.belongsTo(AccessProfile, { foreignKey: 'accessProfileId', as: 'profile' });
+User.hasMany(UserRole, { foreignKey: 'userId' });
 
 // Colleges & Approvals
 College.belongsToMany(ApprovalBody, { through: CollegeApproval, foreignKey: 'collegeId' });
@@ -528,9 +613,12 @@ Payment.belongsTo(StudentFeeLedger, { foreignKey: 'ledgerId' });
 Application.belongsTo(User, { foreignKey: 'studentUserId', as: 'applicant' });
 Application.belongsTo(College, { foreignKey: 'collegeId', as: 'college' });
 Application.belongsTo(Course, { foreignKey: 'courseId', as: 'course' });
+Application.hasMany(ApplicationPayment, { foreignKey: 'applicationId', as: 'payments' });
+ApplicationPayment.belongsTo(Application, { foreignKey: 'applicationId', as: 'application' });
 
 // Reviews
 Review.belongsTo(College, { foreignKey: 'collegeId', as: 'college' });
+College.hasMany(Review, { foreignKey: 'collegeId', as: 'collegeReviews' });
 Review.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 
 // Notifications
@@ -565,6 +653,7 @@ export default {
   sequelize,
   User,
   Role,
+  AccessProfile,
   UserRole,
   College,
   ApprovalBody,
@@ -587,6 +676,7 @@ export default {
   StudentFeeLedger,
   Payment,
   Application,
+  ApplicationPayment,
   Review,
   Notification,
   EntranceExam,
@@ -598,5 +688,6 @@ export default {
   MockTest,
   MockQuestion,
   MockAttempt,
-  CareerAssessment
+  CareerAssessment,
+  Board
 };
